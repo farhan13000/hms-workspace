@@ -112,9 +112,9 @@
       ],
       "gate": false,
       "note": "W01 can run alongside",
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-06"
     },
     {
       "id": "W01",
@@ -1046,8 +1046,8 @@
       "before": "A01",
       "lead": 1,
       "text": "Create the Neon project with two branches, dev and test, and keep both connection strings (pooled + direct) ready for A01.",
-      "done": false,
-      "doneAt": null
+      "done": true,
+      "doneAt": "2026-12-06"
     },
     {
       "id": "R02",
@@ -1213,6 +1213,20 @@
       "from": "doing",
       "to": "done",
       "note": "workspace wired: both repos cloned, BUILD_PLAN.md, pnpm + concurrently, root git init (not pushed)"
+    },
+    {
+      "at": "2026-12-05T18:37:33.870Z",
+      "id": "A01",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-05T19:32:08.855Z",
+      "id": "A01",
+      "from": "doing",
+      "to": "done",
+      "note": "Express 5 + Prisma 7 on Neon dev/test, health db ok, 7 tests, lint/typecheck/build green"
     }
   ]
 }
