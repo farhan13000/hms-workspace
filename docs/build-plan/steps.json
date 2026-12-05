@@ -1,0 +1,1218 @@
+{
+  "version": 1,
+  "about": "HMS solo build plan (platform first: no Docker; D01 go-online after Phase 1). Change statuses ONLY with node scripts/plan.mjs set. Estimates are full-time weeks (40 h).",
+  "config": {
+    "startDate": "2026-12-05",
+    "hoursPerWeek": 40,
+    "fullTimeHours": 40,
+    "timeZone": "Asia/Kolkata",
+    "boardUrl": "https://claude.ai/artifact/6JK4TMGDhitabJ5JYW4Jr4",
+    "specLinks": {
+      "M01": "https://claude.ai/artifact/7k6iRysCJFpSp2QJwRUB99",
+      "M02": "https://claude.ai/artifact/ARUCfFoMbAL3y8EQQHTHFL",
+      "M03": "https://claude.ai/artifact/M8jYvVG8ZwuZJ4JurBHVjE",
+      "M04": "https://claude.ai/artifact/X9svHcSuq5zr7NGACZWdVB",
+      "M05": "https://claude.ai/artifact/WQr6k3mvpdenrLkKm7GtrP",
+      "M06": "https://claude.ai/artifact/QYLd54XVST7TK8jnznLkHg",
+      "M07": "https://claude.ai/artifact/753LVduVNVXn6KuC4rXFYL",
+      "M08": "https://claude.ai/artifact/H5B1bUjCzs4pU8eh67fw6C",
+      "M09": "https://claude.ai/artifact/J6YcGHe3DLQTZ7TwXL2cTB",
+      "M10": "https://claude.ai/artifact/4TtfAn7EvSLa3MyP6t21tG",
+      "M11": "https://claude.ai/artifact/U3ozJywHN4LyfDpePoZ8jx",
+      "M12": "https://claude.ai/artifact/LnqZZVmp7eUUu8LiBCNtqc"
+    }
+  },
+  "repos": {
+    "API": "hms-api (backend)",
+    "WEB": "hms-web (frontend)",
+    "OPS": "deploy / ops",
+    "SITE": "hms-site (Next.js)",
+    "ALL": "workspace / both repos"
+  },
+  "phases": [
+    {
+      "n": 0,
+      "name": "Platform",
+      "modules": "workspace, both repos, core libs, login, masters (local + Neon)",
+      "tag": "v0.1.0"
+    },
+    {
+      "n": 1,
+      "name": "Registration + OPD, go online",
+      "modules": "M01, M02, D01",
+      "tag": "v0.2.0"
+    },
+    {
+      "n": 2,
+      "name": "Billing, medical store, OPD EMR",
+      "modules": "M08, M05, M04",
+      "tag": "v0.3.0"
+    },
+    {
+      "n": 3,
+      "name": "Inpatient",
+      "modules": "M03, M04, M05, M08, insurance",
+      "tag": "v0.4.0"
+    },
+    {
+      "n": 4,
+      "name": "Diagnostics",
+      "modules": "production server, M06, M07",
+      "tag": "v0.5.0"
+    },
+    {
+      "n": 5,
+      "name": "Emergency, OT, ICU",
+      "modules": "M09",
+      "tag": "v0.6.0"
+    },
+    {
+      "n": 6,
+      "name": "Back office",
+      "modules": "M11, M10",
+      "tag": "v0.7.0"
+    },
+    {
+      "n": 7,
+      "name": "Reports, ABDM, portal, SMS",
+      "modules": "M12, ABDM, hms-site, notifications",
+      "tag": "v0.8.0"
+    },
+    {
+      "n": 8,
+      "name": "Testing + go-live",
+      "modules": "Q01, G2",
+      "tag": "v1.0.0"
+    }
+  ],
+  "steps": [
+    {
+      "id": "S00",
+      "title": "Workspace setup (both repos in one folder)",
+      "repo": "ALL",
+      "phase": 0,
+      "est": 0.1,
+      "module": null,
+      "deps": [],
+      "gate": false,
+      "note": null,
+      "status": "done",
+      "startedAt": "2026-12-05",
+      "doneAt": "2026-12-06"
+    },
+    {
+      "id": "A01",
+      "title": "hms-api repo setup (Neon, no Docker)",
+      "repo": "API",
+      "phase": 0,
+      "est": 0.25,
+      "module": null,
+      "deps": [
+        "S00"
+      ],
+      "gate": false,
+      "note": "W01 can run alongside",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W01",
+      "title": "hms-web repo setup",
+      "repo": "WEB",
+      "phase": 0,
+      "est": 0.25,
+      "module": null,
+      "deps": [
+        "S00"
+      ],
+      "gate": false,
+      "note": "Can run alongside A01",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A02",
+      "title": "API core libraries",
+      "repo": "API",
+      "phase": 0,
+      "est": 0.7,
+      "module": null,
+      "deps": [
+        "A01"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A03",
+      "title": "Auth: JWT, roles, permissions",
+      "repo": "API",
+      "phase": 0,
+      "est": 0.7,
+      "module": null,
+      "deps": [
+        "A02"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W02",
+      "title": "App shell, login, base components",
+      "repo": "WEB",
+      "phase": 0,
+      "est": 0.5,
+      "module": null,
+      "deps": [
+        "W01",
+        "A03"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A04",
+      "title": "Masters, settings, numbering formats",
+      "repo": "API",
+      "phase": 0,
+      "est": 0.4,
+      "module": null,
+      "deps": [
+        "A03"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W03",
+      "title": "Masters & settings screens",
+      "repo": "WEB",
+      "phase": 0,
+      "est": 0.4,
+      "module": null,
+      "deps": [
+        "W02",
+        "A04"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "G1",
+      "title": "Platform gate (v0.1.0)",
+      "repo": "ALL",
+      "phase": 0,
+      "est": 0.2,
+      "module": null,
+      "deps": [
+        "W03",
+        "A04"
+      ],
+      "gate": true,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A05",
+      "title": "M01 Patient registration API",
+      "repo": "API",
+      "phase": 1,
+      "est": 1,
+      "module": "M01",
+      "deps": [
+        "G1"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W04",
+      "title": "M01 Patient screens",
+      "repo": "WEB",
+      "phase": 1,
+      "est": 1,
+      "module": "M01",
+      "deps": [
+        "A05"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A06",
+      "title": "M02 OPD appointments & token API",
+      "repo": "API",
+      "phase": 1,
+      "est": 1,
+      "module": "M02",
+      "deps": [
+        "A05"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W05",
+      "title": "M02 OPD screens + TV token display",
+      "repo": "WEB",
+      "phase": 1,
+      "est": 1,
+      "module": "M02",
+      "deps": [
+        "A06",
+        "W04"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "D01",
+      "title": "Go online: deploy, CI, monitoring, backups",
+      "repo": "OPS",
+      "phase": 1,
+      "est": 0.5,
+      "module": null,
+      "deps": [
+        "G1"
+      ],
+      "gate": false,
+      "note": "Before the first client demo on a live URL",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A07",
+      "title": "M08 OP billing API (money)",
+      "repo": "API",
+      "phase": 2,
+      "est": 2,
+      "module": "M08",
+      "deps": [
+        "A06"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W06",
+      "title": "M08 Billing counter + printing",
+      "repo": "WEB",
+      "phase": 2,
+      "est": 1.5,
+      "module": "M08",
+      "deps": [
+        "A07",
+        "W05"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A08",
+      "title": "M05 Medical store + stock API",
+      "repo": "API",
+      "phase": 2,
+      "est": 2,
+      "module": "M05",
+      "deps": [
+        "A07"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W07",
+      "title": "M05 Medical store screens",
+      "repo": "WEB",
+      "phase": 2,
+      "est": 1.5,
+      "module": "M05",
+      "deps": [
+        "A08",
+        "W06"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A09",
+      "title": "M04 Basic OPD EMR API",
+      "repo": "API",
+      "phase": 2,
+      "est": 1.5,
+      "module": "M04",
+      "deps": [
+        "A06"
+      ],
+      "gate": false,
+      "note": "Better after A07/A08",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W08",
+      "title": "M04 Doctor screen + Rx print",
+      "repo": "WEB",
+      "phase": 2,
+      "est": 1.5,
+      "module": "M04",
+      "deps": [
+        "A09",
+        "W05"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A11",
+      "title": "M03 IPD admission & beds API",
+      "repo": "API",
+      "phase": 3,
+      "est": 2,
+      "module": "M03",
+      "deps": [
+        "A07",
+        "A09"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W10",
+      "title": "M03 Admission desk + bed board",
+      "repo": "WEB",
+      "phase": 3,
+      "est": 1.5,
+      "module": "M03",
+      "deps": [
+        "A11",
+        "W06"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A12",
+      "title": "M04 Inpatient EMR: nursing, MAR, discharge summary",
+      "repo": "API",
+      "phase": 3,
+      "est": 2.5,
+      "module": "M04",
+      "deps": [
+        "A11",
+        "A09"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W11",
+      "title": "M04 Ward nursing + MAR + discharge summary screens",
+      "repo": "WEB",
+      "phase": 3,
+      "est": 2,
+      "module": "M04",
+      "deps": [
+        "A12",
+        "W10",
+        "W08"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A13",
+      "title": "M05 IP pharmacy, indents, NDPS registers",
+      "repo": "API",
+      "phase": 3,
+      "est": 1.5,
+      "module": "M05",
+      "deps": [
+        "A12",
+        "A08"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W12",
+      "title": "M05 IP pharmacy + sub-store screens",
+      "repo": "WEB",
+      "phase": 3,
+      "est": 1,
+      "module": "M05",
+      "deps": [
+        "A13",
+        "W07",
+        "W11"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A14",
+      "title": "M08 IP billing API",
+      "repo": "API",
+      "phase": 3,
+      "est": 2,
+      "module": "M08",
+      "deps": [
+        "A11",
+        "A07",
+        "A13"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W13",
+      "title": "M08 IP billing screens",
+      "repo": "WEB",
+      "phase": 3,
+      "est": 1,
+      "module": "M08",
+      "deps": [
+        "A14",
+        "W10"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A15",
+      "title": "Insurance / TPA / PM-JAY / CGHS API",
+      "repo": "API",
+      "phase": 3,
+      "est": 1.5,
+      "module": "M08",
+      "deps": [
+        "A14"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W14",
+      "title": "Insurance desk screens",
+      "repo": "WEB",
+      "phase": 3,
+      "est": 1,
+      "module": "M08",
+      "deps": [
+        "A15",
+        "W13"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "D02",
+      "title": "Production server + on-site gateway",
+      "repo": "OPS",
+      "phase": 4,
+      "est": 2,
+      "module": null,
+      "deps": [
+        "G1"
+      ],
+      "gate": false,
+      "note": "Needed before lab / radiology",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A16",
+      "title": "M06 Lab (LIS) API",
+      "repo": "API",
+      "phase": 4,
+      "est": 2.5,
+      "module": "M06",
+      "deps": [
+        "A09",
+        "A07"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W15",
+      "title": "M06 Lab screens",
+      "repo": "WEB",
+      "phase": 4,
+      "est": 2,
+      "module": "M06",
+      "deps": [
+        "A16",
+        "W08"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A17",
+      "title": "Lab machines interface + microbiology",
+      "repo": "ALL",
+      "phase": 4,
+      "est": 2,
+      "module": "M06",
+      "deps": [
+        "A16",
+        "D02"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A18",
+      "title": "M07 Radiology RIS + PACS (Orthanc)",
+      "repo": "API",
+      "phase": 4,
+      "est": 2,
+      "module": "M07",
+      "deps": [
+        "A09",
+        "A07",
+        "D02"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W16",
+      "title": "M07 Radiology screens + viewer link",
+      "repo": "WEB",
+      "phase": 4,
+      "est": 1.5,
+      "module": "M07",
+      "deps": [
+        "A18",
+        "W15"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A19",
+      "title": "M09 Emergency (ER) API",
+      "repo": "API",
+      "phase": 5,
+      "est": 2,
+      "module": "M09",
+      "deps": [
+        "A05",
+        "A07",
+        "A12"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W17",
+      "title": "M09 ER screens",
+      "repo": "WEB",
+      "phase": 5,
+      "est": 1.5,
+      "module": "M09",
+      "deps": [
+        "A19",
+        "W11"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A20",
+      "title": "M09 Operation theatre API",
+      "repo": "API",
+      "phase": 5,
+      "est": 2.5,
+      "module": "M09",
+      "deps": [
+        "A12",
+        "A13",
+        "A14"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W18",
+      "title": "M09 OT screens",
+      "repo": "WEB",
+      "phase": 5,
+      "est": 2,
+      "module": "M09",
+      "deps": [
+        "A20",
+        "W17"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A21",
+      "title": "M09 ICU API",
+      "repo": "API",
+      "phase": 5,
+      "est": 2,
+      "module": "M09",
+      "deps": [
+        "A12",
+        "A19"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W19",
+      "title": "M09 ICU screens",
+      "repo": "WEB",
+      "phase": 5,
+      "est": 2,
+      "module": "M09",
+      "deps": [
+        "A21",
+        "W11"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A22",
+      "title": "M11 Procurement, inventory, assets API",
+      "repo": "API",
+      "phase": 6,
+      "est": 2.5,
+      "module": "M11",
+      "deps": [
+        "A08"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W20",
+      "title": "M11 Procurement + assets screens",
+      "repo": "WEB",
+      "phase": 6,
+      "est": 2,
+      "module": "M11",
+      "deps": [
+        "A22",
+        "W07"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A23",
+      "title": "M10 HR core API",
+      "repo": "API",
+      "phase": 6,
+      "est": 2,
+      "module": "M10",
+      "deps": [
+        "A03"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W21",
+      "title": "M10 HR screens",
+      "repo": "WEB",
+      "phase": 6,
+      "est": 1.5,
+      "module": "M10",
+      "deps": [
+        "A23",
+        "W02"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A24",
+      "title": "M10 Payroll API",
+      "repo": "API",
+      "phase": 6,
+      "est": 2.5,
+      "module": "M10",
+      "deps": [
+        "A23"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W22",
+      "title": "M10 Payroll screens",
+      "repo": "WEB",
+      "phase": 6,
+      "est": 1.5,
+      "module": "M10",
+      "deps": [
+        "A24",
+        "W21"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A10",
+      "title": "M12 Reports, MIS, NABH indicators API",
+      "repo": "API",
+      "phase": 7,
+      "est": 2,
+      "module": "M12",
+      "deps": [
+        "A07",
+        "A08",
+        "A14",
+        "A16",
+        "A18",
+        "A22"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W09",
+      "title": "M12 Reports + management dashboards",
+      "repo": "WEB",
+      "phase": 7,
+      "est": 1,
+      "module": "M12",
+      "deps": [
+        "A10",
+        "W06"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A25",
+      "title": "ABDM: ABHA + health record sharing API",
+      "repo": "API",
+      "phase": 7,
+      "est": 2,
+      "module": "M01",
+      "deps": [
+        "A05",
+        "A09",
+        "A16"
+      ],
+      "gate": false,
+      "note": "Register on the ABDM sandbox first",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "W23",
+      "title": "ABDM screens",
+      "repo": "WEB",
+      "phase": 7,
+      "est": 0.5,
+      "module": "M01",
+      "deps": [
+        "A25",
+        "W04"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "N01",
+      "title": "Public website + patient portal (Next.js)",
+      "repo": "SITE",
+      "phase": 7,
+      "est": 1.5,
+      "module": null,
+      "deps": [
+        "A06",
+        "A16",
+        "A10"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "A26",
+      "title": "SMS, WhatsApp, email (MSG91 + Resend)",
+      "repo": "API",
+      "phase": 7,
+      "est": 1,
+      "module": null,
+      "deps": [
+        "A06",
+        "A07"
+      ],
+      "gate": false,
+      "note": "Start DLT registration 4-6 weeks before",
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "Q01",
+      "title": "Hardening, full regression, UAT",
+      "repo": "ALL",
+      "phase": 8,
+      "est": 3,
+      "module": null,
+      "deps": [
+        "W09",
+        "W23",
+        "N01",
+        "A26",
+        "W14",
+        "W16",
+        "A17",
+        "W18",
+        "W19",
+        "W20",
+        "W22",
+        "W12"
+      ],
+      "gate": false,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    },
+    {
+      "id": "G2",
+      "title": "Go-live: full HMS (v1.0.0)",
+      "repo": "ALL",
+      "phase": 8,
+      "est": 1,
+      "module": null,
+      "deps": [
+        "Q01"
+      ],
+      "gate": true,
+      "note": null,
+      "status": "todo",
+      "startedAt": null,
+      "doneAt": null
+    }
+  ],
+  "reminders": [
+    {
+      "id": "R01",
+      "before": "A01",
+      "lead": 1,
+      "text": "Create the Neon project with two branches, dev and test, and keep both connection strings (pooled + direct) ready for A01.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R02",
+      "before": "W01",
+      "lead": 1,
+      "text": "Line up one doctor and one receptionist/cashier at the client hospital for a 15-minute demo every 2 weeks.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R03",
+      "before": "A05",
+      "lead": 4,
+      "text": "Get the client's current paper forms: registration form, OPD slip, bill + receipt, prescription pad, discharge summary, rate list (they become test data).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R04",
+      "before": "A05",
+      "lead": 2,
+      "text": "Fill docs/specs/M01, M02 with the spec text before Phase 1 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R05",
+      "before": "D01",
+      "lead": 3,
+      "text": "Create accounts for going online: Vercel, Cloudflare (R2 bucket), Sentry; pick a domain if you have one.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R06",
+      "before": "A07",
+      "lead": 4,
+      "text": "Ask the client's CA to confirm GST treatment and HSN/SAC codes for services, medicines and packages.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R07",
+      "before": "A07",
+      "lead": 2,
+      "text": "Fill docs/specs/M04, M05, M08 with the spec text before Phase 2 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R08",
+      "before": "A11",
+      "lead": 2,
+      "text": "Fill docs/specs/M03 with the spec text before Phase 3 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R09",
+      "before": "A15",
+      "lead": 4,
+      "text": "Insurance desk: insurers/TPAs the client works with, room-rent cap rules, PM-JAY / CGHS / ECHS package rates.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R10",
+      "before": "D02",
+      "lead": 8,
+      "text": "Plan production: India VPS budget, a gateway PC at the hospital, the list of lab analyzers with interface manuals (HL7 / ASTM), list of imaging machines.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R11",
+      "before": "D02",
+      "lead": 2,
+      "text": "Fill docs/specs/M06, M07 with the spec text before Phase 4 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R12",
+      "before": "A18",
+      "lead": 4,
+      "text": "Radiology: Form F format, PCPNDT registration details and report templates from the client's radiologist.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R13",
+      "before": "A19",
+      "lead": 2,
+      "text": "Fill docs/specs/M09 with the spec text before Phase 5 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R14",
+      "before": "A22",
+      "lead": 2,
+      "text": "Fill docs/specs/M10, M11 with the spec text before Phase 6 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R15",
+      "before": "A24",
+      "lead": 6,
+      "text": "Payroll: current salary structures, statutory rates confirmed by the CA (PF, ESI, PT, TDS) and 2 months of past payroll for the parallel run.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R16",
+      "before": "A10",
+      "lead": 2,
+      "text": "Fill docs/specs/M12 with the spec text before Phase 7 (ask Claude to convert the spec pages to markdown).",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R17",
+      "before": "A25",
+      "lead": 16,
+      "text": "Register on the ABDM sandbox; collect the hospital's HFR id and doctors' HPR ids.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R18",
+      "before": "A26",
+      "lead": 6,
+      "text": "Start DLT registration (entity, sender header, SMS templates) and WhatsApp business templates via MSG91.",
+      "done": false,
+      "doneAt": null
+    },
+    {
+      "id": "R19",
+      "before": "Q01",
+      "lead": 10,
+      "text": "Go-live hardware: 80 mm + A4 + label printers, barcode scanners, wristband printer, TVs, ward/OT tablets, backup internet line.",
+      "done": false,
+      "doneAt": null
+    }
+  ],
+  "sessionPrompts": {
+    "resume": "Read ./CLAUDE.md and ./PROGRESS.md (workspace root) and run node scripts/plan.mjs first. Then reply with exactly:\n1. Current step, its repo(s), and what is left in it.\n2. Steps done (IDs only).\n3. Blockers or open questions.\n4. The next step you recommend and why (its dependencies must be done; a WEB step needs its endpoints in\n   \"API ready for web\").\nDo not write code yet. When I reply \"go <STEP-ID>\", read the CLAUDE.md of the repo(s) that step names and follow its prompt.",
+    "close": "We are ending this session. Do not start new work.\n1. In every repo this session changed, run pnpm lint && pnpm typecheck && pnpm test (and pnpm build in hms-web).\n   Paste a short summary per repo.\n2. List what changed (per repo) and what is NOT finished.\n3. Check the step's acceptance points one by one: met / not met (with evidence).\n4. Update the root PROGRESS.md: Now, Done log row with repo (if finished), \"API ready for web\", decisions,\n   open questions, notes for the next session. Then run node scripts/plan.mjs set <ID> done \"<one-line summary>\"\n   (or keep doing / set blocked with the reason).\n5. Propose commit messages separately for each repo (git -C hms-api ..., git -C hms-web ...).\n   Say \"Step done\" only if every acceptance point is met.",
+    "handoff": "API step <API-STEP-ID> is done; the next step is a WEB step.\n1. If the API is not running: pnpm -C hms-api dev (Neon dev branch; no Docker). If a migration is pending, run\n   pnpm -C hms-api db:migrate first.\n2. Run pnpm -C hms-web api:gen and list the hooks and types that were added or changed.\n3. Fix TypeScript errors in hms-web caused by changed types (no other behaviour changes).\n4. From PROGRESS.md \"API ready for web\", list the endpoints the next WEB step will use. Read their routes and\n   schemas in hms-api to confirm request / response shapes and error codes the screens must handle.\nThen wait for \"go <WEB-STEP-ID>\"."
+  },
+  "history": [
+    {
+      "at": "2026-12-05T18:27:28.998Z",
+      "id": "S00",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-05T18:34:04.759Z",
+      "id": "S00",
+      "from": "doing",
+      "to": "done",
+      "note": "workspace wired: both repos cloned, BUILD_PLAN.md, pnpm + concurrently, root git init (not pushed)"
+    }
+  ]
+}

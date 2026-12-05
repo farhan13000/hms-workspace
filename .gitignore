@@ -1,0 +1,11 @@
+# the product repos have their own git history
+hms-api/
+hms-web/
+hms-site/
+hms-gateway/
+
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
