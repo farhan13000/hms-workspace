@@ -2,15 +2,12 @@
   "name": "hms-workspace",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"pnpm -C hms-api dev\" \"pnpm -C hms-web dev\"",
+    "dev": "node scripts/dev.mjs",
     "check": "pnpm -C hms-api lint && pnpm -C hms-api typecheck && pnpm -C hms-api test && pnpm -C hms-web lint && pnpm -C hms-web typecheck && pnpm -C hms-web test && pnpm -C hms-web build",
     "api:gen": "pnpm -C hms-web api:gen",
     "plan": "node scripts/plan.mjs",
     "plan:check": "node scripts/plan.mjs check",
     "week": "node scripts/plan.mjs week"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.0"
   },
   "packageManager": "pnpm@12.26.0"
 }
