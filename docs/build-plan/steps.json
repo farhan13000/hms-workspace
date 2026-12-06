@@ -128,9 +128,9 @@
       ],
       "gate": false,
       "note": "Can run alongside A01",
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-06"
     },
     {
       "id": "A02",
@@ -1227,6 +1227,20 @@
       "from": "doing",
       "to": "done",
       "note": "Express 5 + Prisma 7 on Neon dev/test, health db ok, 7 tests, lint/typecheck/build green"
+    },
+    {
+      "at": "2026-12-05T19:33:36.770Z",
+      "id": "W01",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-06T06:51:57.499Z",
+      "id": "W01",
+      "from": "doing",
+      "to": "done",
+      "note": "Vite + React 19 + shadcn, en/hi toggle, 6 unit tests + Playwright smoke, lint/typecheck/build green; root dev launcher fixed"
     }
   ]
 }
