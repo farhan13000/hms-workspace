@@ -144,9 +144,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-06"
     },
     {
       "id": "A03",
@@ -1241,6 +1241,20 @@
       "from": "doing",
       "to": "done",
       "note": "Vite + React 19 + shadcn, en/hi toggle, 6 unit tests + Playwright smoke, lint/typecheck/build green; root dev launcher fixed"
+    },
+    {
+      "at": "2026-12-06T06:53:52.387Z",
+      "id": "A02",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-06T10:13:29.275Z",
+      "id": "A02",
+      "from": "doing",
+      "to": "done",
+      "note": "core libs: errors, logs, validate, money, time, audit, settings, idempotency, numbering (200-call race), jobs/notify/storage, OpenAPI + Swagger; 92 tests"
     }
   ]
 }
