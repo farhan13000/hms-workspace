@@ -193,9 +193,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-07"
     },
     {
       "id": "W03",
@@ -1283,6 +1283,20 @@
       "from": "doing",
       "to": "done",
       "note": "Shell, sign-in, refresh, idle lock, components, Admin > Users; 62 unit + 3 e2e green; token refresh checked with 60 s tokens"
+    },
+    {
+      "at": "2026-12-06T17:49:05.382Z",
+      "id": "A04",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-06T19:25:52.672Z",
+      "id": "A04",
+      "from": "doing",
+      "to": "done",
+      "note": "Masters, settings, numbering formats; 153 tests green; demo seed on dev"
     }
   ]
 }

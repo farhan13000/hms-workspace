@@ -4,13 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W02 done 06-12-2026)
-- Next ready: A04 (masters, settings, numbering formats), then W03
+- Current step: none (A04 done 07-12-2026)
+- Next ready: W03 (masters and settings screens on the A04 endpoints)
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 07-12-2026 | A04 | hms-api | Masters, settings, numbering formats (153 tests): masters tables (departments, doctors, service categories, services, payer types, single-row hospital profile; paise BigInt, GST basis points, hand-written CHECKs); list / create / update / deactivate / activate for each master (no deletes), /options pickers with active rows only, 409 CODE_EXISTS; hospital profile with a public name endpoint; settings catalog (Zod rule + default per key) with GET/PUT /settings; GET/PUT /numbering-formats with next-number preview (count never moves back); new permission admin.masters.view; `pnpm db:seed` creates default number series; `pnpm db:seed:demo` (dev only) loads 12 departments, 20 doctors, 150 services, 2 payer types; test timeout 60 s | 34963c2..96f4e7c |
 | 06-12-2026 | W02 | hms-web | App shell + sign-in (62 Vitest tests, 3 Playwright flows): axios layer with in-memory access token, one shared refresh on 401 (Web Locks across tabs), sign-out on failure, session restored on reload; RequireAuth / RequirePermission, `<Can>`, usePermission; login with a message per API code, forced change password, 15-min idle lock that ends the server session; sidebar from a permission-aware menu config (domain colours), top bar, user menu; 403 / 404 / coming-soon pages; components/hms first set incl. server-side DataTable; lib/format (paise, IST); Admin > Users on the A03 endpoints; all text en + hi. Orval config fixed (GETs were generated as mutations). | 737090a..96a7697 (local) |
 | 06-12-2026 | W02 | hms-api | Requested by W02 ("go 1 and 2"): ACCESS_TOKEN_TTL_SECONDS (short tokens outside production) and `lockedUntil` on ACCOUNT_LOCKED (RFC 7807 extension members); idempotency in-progress test made timing-independent (133 tests) | e9fddb0..e260af4 (local) |
 | 06-12-2026 | A03 | hms-api | Own JWT auth (129 tests in total): auth_users / roles / permissions / role_permissions / user_roles / sessions + core_rate_limits; login (access JWT 15 min + rotating httpOnly refresh cookie, fixed 8 h session), refresh with reuse detection (family revoked), logout, logout-all, me, change-password with a pending-change gate; lockout 15 min after 5 failures; login rate limit 10/min/IP (Postgres store); requireAuth / requirePermission (60 s cache); admin user + role API; 24 roles, ~110 permissions with default mapping, first admin seeded from env; audit of every change; cookie flags and log redaction tested | 741d546..c43ce97 (pushed) |
@@ -29,6 +30,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/auth/me | user, roles, permissions (for menus and `<Can>`); works while a password change is pending | A03 | W02 |
 | POST /api/v1/auth/change-password | `{currentPassword, newPassword}` → new access token; 400 CURRENT_PASSWORD_WRONG / PASSWORD_UNCHANGED / PASSWORD_CONTAINS_USERNAME, 422 weak password. Any other route answers 403 PASSWORD_CHANGE_REQUIRED until done | A03 | W02 |
 | GET/POST /api/v1/admin/users, PATCH /admin/users/{id}, POST …/{id}/activate · /deactivate · /reset-password, PUT …/{id}/roles, GET /admin/roles | user admin (admin.users.view / admin.users.manage); create and reset return a one-time `temporaryPassword`; 409 USERNAME_TAKEN, CANNOT_DEACTIVATE_SELF, CANNOT_REMOVE_OWN_ADMIN; 422 UNKNOWN_ROLE | A03 | W02 (Admin > Users) |
+| GET /api/v1/masters/{departments,doctors,services,service-categories,payer-types} | paged list (`search`, `active`, `page`, `pageSize`; departments also `type`, doctors `departmentId`, services `categoryId` / `departmentId`) → `{items,total,page,pageSize}`; needs admin.masters.view | A04 | W03 |
+| POST /api/v1/masters/{…}, PATCH …/{id}, POST …/{id}/deactivate · /activate | create / edit / switch off and on (admin.masters.manage); codes upper-cased, 409 CODE_EXISTS; 404 `<MASTER>_NOT_FOUND`; doctors 422 UNKNOWN_DEPARTMENT / DEPARTMENT_INACTIVE / UNKNOWN_USER, 409 USER_ALREADY_LINKED; services 422 UNKNOWN_CATEGORY / CATEGORY_INACTIVE. Money in paise, GST in basis points (`gstRateBp`) | A04 | W03 |
+| GET /api/v1/masters/{…}/options | pickers for other screens: active rows only (doctors also need an active department), `search`, `limit` ≤ 50; any signed-in user | A04 | W03, then registration / OPD / billing |
+| GET /api/v1/hospital/public · GET /hospital · PUT /hospital | `{name}` without sign-in (login page, top bar); full profile when signed in (404 HOSPITAL_PROFILE_NOT_SET until saved); edit with admin.settings.manage (GSTIN checked, logo = file key only) | A04 | W03 (replace VITE_HOSPITAL_NAME) |
+| GET /api/v1/settings · PUT /settings/{key} | every setting with value, default, isDefault, description; PUT `{value}` checked against the key's rule (422 paths under `body.value`), 404 SETTING_NOT_FOUND; admin.settings.manage | A04 | W03 |
+| GET /api/v1/numbering-formats · PUT /numbering-formats/{docType} | prefix, padding, financial year, nextValue and `preview` per document type (UHID, INVOICE, RECEIPT, REFUND, PHARMACY_SALE, GRN); PUT `{prefix, padding}`; admin.settings.manage | A04 | W03 |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -64,12 +71,20 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W02: the idle lock signs out on the server (POST /auth/logout) and unlocks with a fresh login, so a locked screen holds no live session; unsaved form input on the page is lost (06-12-2026).
 - W02: hospital name comes from VITE_HOSPITAL_NAME until A04's settings endpoint (06-12-2026).
 - W02: generated API client stays git-ignored; run `pnpm -C hms-web api:gen` after cloning and after API changes (orval wipes src/api/generated) (06-12-2026).
+- A04: masters are deactivated, never deleted; pickers (`/options`) show active rows only and need just a signed-in user (07-12-2026).
+- A04: new permission admin.masters.view (MANAGEMENT, ACCOUNTS); writes need admin.masters.manage; hospital profile, settings and number formats need admin.settings.manage (07-12-2026).
+- A04: settings live in a code catalog (Zod rule + default per key, checked on write and read); OPD tokens are counted daily per doctor, the counter comes in A06 (07-12-2026).
+- A04: doctor ↔ user link has no foreign key (masters don't touch auth tables); checked through the users service (07-12-2026).
+- A04: demo data only through `pnpm db:seed:demo`, which refuses any branch but dev (07-12-2026).
+- A04: Vitest test timeout raised from 20 s to 60 s: login-heavy tests take 4-9 s against Neon and passed 20 s on a slow hour (developer's choice) (07-12-2026).
+- Details of the A04 choices live in hms-api/docs/decisions.md.
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
 | 1 | S00 | BUILD_PLAN.md was generated from the tracker page "HMS Solo Build.html", not the Project doc claude/hms-solo-build-prompts.md. Replace it with the Project doc if they differ. | open |
 | 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | open (not blocking until A05) |
+| 4 | A04 | GST on hospital services: the demo rate list uses 0 % (healthcare exempt) for clinical services and 18 % for a few non-clinical extras (TV, attendant bed, cosmetic procedures). Confirm the rates and HSN/SAC codes with the client's CA before go-live. | open |
 | 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
 
 ## Notes for the next session
@@ -77,12 +92,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   (RECEPTIONIST) on the dev branch; `pnpm -C hms-web e2e` needs E2E_ADMIN_USERNAME / E2E_ADMIN_PASSWORD.
 - New module screens: replace the "coming soon" entry in hms-web src/app/layout/menu.ts (comingSoon false + route),
   use DataTable / PageHeader / EmptyState / ErrorState, guard with RequirePermission, and add en + hi texts.
-- A04 should serve the hospital name (settings) so the top bar stops using VITE_HOSPITAL_NAME.
-- A04: idempotency keys and auditMeta() now see the real user (req.user from requireAuth). Protect new routes with
-  requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts and re-run the seed.
+- W03: use GET /hospital/public for the hospital name (login page and top bar) and drop VITE_HOSPITAL_NAME.
+  Run `pnpm -C hms-web api:gen` first. Demo masters are on dev (`pnpm -C hms-api db:seed:demo`, safe to rerun).
+- Hospital logo: only `logoFileKey` exists; the upload endpoint (lib/storage) is still to do.
+- Protect new routes with requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts
+  and re-run `pnpm db:seed`.
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
-  A full run takes ~2 min, mostly the 200-call numbering race.
-- Pushed with the W02 close-out: hms-api e9fddb0..e260af4, hms-web 737090a..96a7697, workspace close-out commit.
+  A full run now takes 7-12 min (153 tests over the network).
+- Pushed with the A04 close-out: hms-api 34963c2..96f4e7c and the workspace close-out commit.
 - hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
   Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.
