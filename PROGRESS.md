@@ -4,14 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A02 done 06-12-2026)
-- Next ready: A03 (auth: login, refresh, lockout, roles, permissions, user admin API)
+- Current step: none (A03 done 06-12-2026)
+- Next ready: W02 (web sign-in, guards, permission-aware menus) and A04 (plan order: W02 first)
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
-| 06-12-2026 | A02 | hms-api | Core libraries with tests (92 tests): RFC 7807 errors + errorHandler, requestId, pino redaction, validate(), ids (uuidv7), money (paise, half-up rounding, Indian words), time (IST, financial year), core tables (audit append-only via trigger, idempotency keys, settings, number sequences, notify messages), audit/settings libs, idempotency middleware, gapless numbering (200-call race passes), jobs/notify/storage interfaces with local implementations and signed file links, OpenAPI registry + /openapi.json + dev-only Swagger UI | 8dcef79..d4f16e9 (local, not pushed) |
+| 06-12-2026 | A03 | hms-api | Own JWT auth (129 tests in total): auth_users / roles / permissions / role_permissions / user_roles / sessions + core_rate_limits; login (access JWT 15 min + rotating httpOnly refresh cookie, fixed 8 h session), refresh with reuse detection (family revoked), logout, logout-all, me, change-password with a pending-change gate; lockout 15 min after 5 failures; login rate limit 10/min/IP (Postgres store); requireAuth / requirePermission (60 s cache); admin user + role API; 24 roles, ~110 permissions with default mapping, first admin seeded from env; audit of every change; cookie flags and log redaction tested | 741d546..c43ce97 (local, not pushed) |
+| 06-12-2026 | A02 | hms-api | Core libraries with tests (92 tests): RFC 7807 errors + errorHandler, requestId, pino redaction, validate(), ids (uuidv7), money (paise, half-up rounding, Indian words), time (IST, financial year), core tables (audit append-only via trigger, idempotency keys, settings, number sequences, notify messages), audit/settings libs, idempotency middleware, gapless numbering (200-call race passes), jobs/notify/storage interfaces with local implementations and signed file links, OpenAPI registry + /openapi.json + dev-only Swagger UI | 8dcef79..d4f16e9 (pushed) |
 | 06-12-2026 | W01 | hms-web | Vite 8 + React 19 + strict TS; Tailwind 4 + shadcn/ui (radix, vega; 19 components, `field` instead of `form`) with HMS domain colours; React Router 7, TanStack Query, Zustand, RHF + Zod, react-i18next (en/hi), axios instance + orval config; placeholder page with app name, en/hi toggle, API status; Vitest + RTL (6 tests), Playwright smoke | ff19c15..f813200 (pushed) |
 | 06-12-2026 | W01 | workspace | `pnpm dev` now uses scripts/dev.mjs (stdin closed, [api]/[web] prefixes, Ctrl+C stops both) instead of concurrently, which never started the API on Windows | cea5dde (pushed) |
 | 06-12-2026 | A01 | hms-api | TypeScript ESM Express 5 app on Neon: Prisma 7.10.1 + Neon adapter (pooled DATABASE_URL; CLI on DIRECT_URL via prisma.config.ts), empty init migration on dev, Zod env check, GET /api/v1/health with SELECT 1, Vitest + Supertest on the test branch with a branch guard (7 tests), ESLint/Prettier, tsup build, CLAUDE.md, README, docs/decisions.md. Neon branches dev + test created. | 2554271..a371342 (pushed) |
@@ -20,6 +21,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 ## API ready for web (endpoints finished, tested and in openapi.json)
 | Endpoint | Purpose | Since step | Used by web step |
 |----------|---------|------------|------------------|
+| POST /api/v1/auth/login | `{username, password}` → `{accessToken, accessTokenExpiresAt, sessionExpiresAt}` + cookie `hms_rt`; 401 INVALID_CREDENTIALS, 423 ACCOUNT_LOCKED, 403 ACCOUNT_INACTIVE, 429 TOO_MANY_LOGIN_ATTEMPTS | A03 | W02 |
+| POST /api/v1/auth/refresh | cookie only → new access token + rotated cookie; 401 REFRESH_TOKEN_MISSING / _INVALID / _REUSED, SESSION_EXPIRED, ACCOUNT_INACTIVE (all mean: go to login) | A03 | W02 (axios 401 interceptor) |
+| POST /api/v1/auth/logout · /auth/logout-all | 204; logout needs only the cookie, logout-all needs the bearer token | A03 | W02 |
+| GET /api/v1/auth/me | user, roles, permissions (for menus and `<Can>`); works while a password change is pending | A03 | W02 |
+| POST /api/v1/auth/change-password | `{currentPassword, newPassword}` → new access token; 400 CURRENT_PASSWORD_WRONG / PASSWORD_UNCHANGED / PASSWORD_CONTAINS_USERNAME, 422 weak password. Any other route answers 403 PASSWORD_CHANGE_REQUIRED until done | A03 | W02 |
+| GET/POST /api/v1/admin/users, PATCH /admin/users/{id}, POST …/{id}/activate · /deactivate · /reset-password, PUT …/{id}/roles, GET /admin/roles | user admin (admin.users.view / admin.users.manage); create and reset return a one-time `temporaryPassword`; 409 USERNAME_TAKEN, CANNOT_DEACTIVATE_SELF, CANNOT_REMOVE_OWN_ADMIN; 422 UNKNOWN_ROLE | A03 | W02 or a later admin screen |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -44,23 +51,32 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - PrismaClient waits up to 10 s to start a transaction (Prisma default 2 s failed once on a fresh Neon connection) (06-12-2026).
 - Agent-run tests: the safety classifier blocks a standing consent for Prisma's reset; the developer approves each run (or runs `pnpm -C hms-api test` themself) (06-12-2026).
 - Details of the A02 choices live in hms-api/docs/decisions.md.
+- A03: fixed 8 h session from login (no sliding) and the first admin from ADMIN_USERNAME / ADMIN_PASSWORD in .env, created once by `pnpm db:seed` (developer accepted both defaults) (06-12-2026).
+- A03: access tokens are not checked against the DB per request (15 min max life); refresh sessions are revoked on logout / deactivate / password change or reset (06-12-2026).
+- A03: login rate limit uses a Postgres store (core_rate_limits), not express-rate-limit's memory store, to stay serverless-safe (06-12-2026).
+- A03: account lock end uses the API clock; the Neon clock differed by ~1.5 s and broke the lock test once (06-12-2026).
+- Details of the A03 choices live in hms-api/docs/decisions.md.
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
 | 1 | S00 | BUILD_PLAN.md was generated from the tracker page "HMS Solo Build.html", not the Project doc claude/hms-solo-build-prompts.md. Replace it with the Project doc if they differ. | open |
 | 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | open (not blocking until A05) |
+| 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
 
 ## Notes for the next session
-- A03 (`go A03`): prompt from BUILD_PLAN.md; follow the "Auth (own JWT)" section of hms-api/CLAUDE.md. It needs
-  jose, argon2 and express-rate-limit (all in the stack list). Set `req.user = { id, roles }` in the auth middleware:
-  idempotency keys and auditMeta() already read it (until then they use "anonymous" / null).
+- W02 (`go W02`): keep the access token in memory only (not localStorage); on 401 call POST /auth/refresh once
+  (axios sends the cookie through the Vite proxy, same origin) and retry; any refresh failure → login page. Load
+  /auth/me after login for roles + permissions. If `mustChangePassword` (also 403 PASSWORD_CHANGE_REQUIRED), show the
+  change-password screen first. Dev login: `admin` / ADMIN_PASSWORD from hms-api/.env (seeded on the dev branch).
+- A04: idempotency keys and auditMeta() now see the real user (req.user from requireAuth). Protect new routes with
+  requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts and re-run the seed.
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
   A full run takes ~2 min, mostly the 200-call numbering race.
 - hms-web follow-ups for W02: (1) orval.config.ts `clean` deletes the committed src/api/generated/README.md; move the
   README out of that folder or change `clean`; (2) replace the direct axios call in
   src/features/home/components/ApiStatus.tsx with the generated `useGetHealth` hook (`pnpm api:gen` works now).
-- Not pushed yet: hms-api (10 commits 8dcef79..d4f16e9) and the workspace close-out commit.
+- Not pushed yet: hms-api (4 A03 commits 741d546..c43ce97) and the workspace close-out commit.
 - hms-web build: one 541 kB chunk (175 kB gzip) triggers Vite's size warning; add route-level code splitting when module
   screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.

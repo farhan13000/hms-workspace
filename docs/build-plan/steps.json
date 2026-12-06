@@ -160,9 +160,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-06"
     },
     {
       "id": "W02",
@@ -1255,6 +1255,20 @@
       "from": "doing",
       "to": "done",
       "note": "core libs: errors, logs, validate, money, time, audit, settings, idempotency, numbering (200-call race), jobs/notify/storage, OpenAPI + Swagger; 92 tests"
+    },
+    {
+      "at": "2026-12-06T10:14:25.362Z",
+      "id": "A03",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-06T10:55:29.551Z",
+      "id": "A03",
+      "from": "doing",
+      "to": "done",
+      "note": "Auth, roles, permissions, user admin API; 129 tests green (run 2, c43ce97)"
     }
   ]
 }
