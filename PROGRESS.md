@@ -4,14 +4,16 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A03 done 06-12-2026)
-- Next ready: W02 (web sign-in, guards, permission-aware menus) and A04 (plan order: W02 first)
+- Current step: none (W02 done 06-12-2026)
+- Next ready: A04 (masters, settings, numbering formats), then W03
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
-| 06-12-2026 | A03 | hms-api | Own JWT auth (129 tests in total): auth_users / roles / permissions / role_permissions / user_roles / sessions + core_rate_limits; login (access JWT 15 min + rotating httpOnly refresh cookie, fixed 8 h session), refresh with reuse detection (family revoked), logout, logout-all, me, change-password with a pending-change gate; lockout 15 min after 5 failures; login rate limit 10/min/IP (Postgres store); requireAuth / requirePermission (60 s cache); admin user + role API; 24 roles, ~110 permissions with default mapping, first admin seeded from env; audit of every change; cookie flags and log redaction tested | 741d546..c43ce97 (local, not pushed) |
+| 06-12-2026 | W02 | hms-web | App shell + sign-in (62 Vitest tests, 3 Playwright flows): axios layer with in-memory access token, one shared refresh on 401 (Web Locks across tabs), sign-out on failure, session restored on reload; RequireAuth / RequirePermission, `<Can>`, usePermission; login with a message per API code, forced change password, 15-min idle lock that ends the server session; sidebar from a permission-aware menu config (domain colours), top bar, user menu; 403 / 404 / coming-soon pages; components/hms first set incl. server-side DataTable; lib/format (paise, IST); Admin > Users on the A03 endpoints; all text en + hi. Orval config fixed (GETs were generated as mutations). | 737090a..96a7697 (local) |
+| 06-12-2026 | W02 | hms-api | Requested by W02 ("go 1 and 2"): ACCESS_TOKEN_TTL_SECONDS (short tokens outside production) and `lockedUntil` on ACCOUNT_LOCKED (RFC 7807 extension members); idempotency in-progress test made timing-independent (133 tests) | e9fddb0..e260af4 (local) |
+| 06-12-2026 | A03 | hms-api | Own JWT auth (129 tests in total): auth_users / roles / permissions / role_permissions / user_roles / sessions + core_rate_limits; login (access JWT 15 min + rotating httpOnly refresh cookie, fixed 8 h session), refresh with reuse detection (family revoked), logout, logout-all, me, change-password with a pending-change gate; lockout 15 min after 5 failures; login rate limit 10/min/IP (Postgres store); requireAuth / requirePermission (60 s cache); admin user + role API; 24 roles, ~110 permissions with default mapping, first admin seeded from env; audit of every change; cookie flags and log redaction tested | 741d546..c43ce97 (pushed) |
 | 06-12-2026 | A02 | hms-api | Core libraries with tests (92 tests): RFC 7807 errors + errorHandler, requestId, pino redaction, validate(), ids (uuidv7), money (paise, half-up rounding, Indian words), time (IST, financial year), core tables (audit append-only via trigger, idempotency keys, settings, number sequences, notify messages), audit/settings libs, idempotency middleware, gapless numbering (200-call race passes), jobs/notify/storage interfaces with local implementations and signed file links, OpenAPI registry + /openapi.json + dev-only Swagger UI | 8dcef79..d4f16e9 (pushed) |
 | 06-12-2026 | W01 | hms-web | Vite 8 + React 19 + strict TS; Tailwind 4 + shadcn/ui (radix, vega; 19 components, `field` instead of `form`) with HMS domain colours; React Router 7, TanStack Query, Zustand, RHF + Zod, react-i18next (en/hi), axios instance + orval config; placeholder page with app name, en/hi toggle, API status; Vitest + RTL (6 tests), Playwright smoke | ff19c15..f813200 (pushed) |
 | 06-12-2026 | W01 | workspace | `pnpm dev` now uses scripts/dev.mjs (stdin closed, [api]/[web] prefixes, Ctrl+C stops both) instead of concurrently, which never started the API on Windows | cea5dde (pushed) |
@@ -21,12 +23,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 ## API ready for web (endpoints finished, tested and in openapi.json)
 | Endpoint | Purpose | Since step | Used by web step |
 |----------|---------|------------|------------------|
-| POST /api/v1/auth/login | `{username, password}` → `{accessToken, accessTokenExpiresAt, sessionExpiresAt}` + cookie `hms_rt`; 401 INVALID_CREDENTIALS, 423 ACCOUNT_LOCKED, 403 ACCOUNT_INACTIVE, 429 TOO_MANY_LOGIN_ATTEMPTS | A03 | W02 |
+| POST /api/v1/auth/login | `{username, password}` → `{accessToken, accessTokenExpiresAt, sessionExpiresAt}` + cookie `hms_rt`; 401 INVALID_CREDENTIALS, 423 ACCOUNT_LOCKED (with `lockedUntil` since W02), 403 ACCOUNT_INACTIVE, 429 TOO_MANY_LOGIN_ATTEMPTS | A03 | W02 (used) |
 | POST /api/v1/auth/refresh | cookie only → new access token + rotated cookie; 401 REFRESH_TOKEN_MISSING / _INVALID / _REUSED, SESSION_EXPIRED, ACCOUNT_INACTIVE (all mean: go to login) | A03 | W02 (axios 401 interceptor) |
 | POST /api/v1/auth/logout · /auth/logout-all | 204; logout needs only the cookie, logout-all needs the bearer token | A03 | W02 |
 | GET /api/v1/auth/me | user, roles, permissions (for menus and `<Can>`); works while a password change is pending | A03 | W02 |
 | POST /api/v1/auth/change-password | `{currentPassword, newPassword}` → new access token; 400 CURRENT_PASSWORD_WRONG / PASSWORD_UNCHANGED / PASSWORD_CONTAINS_USERNAME, 422 weak password. Any other route answers 403 PASSWORD_CHANGE_REQUIRED until done | A03 | W02 |
-| GET/POST /api/v1/admin/users, PATCH /admin/users/{id}, POST …/{id}/activate · /deactivate · /reset-password, PUT …/{id}/roles, GET /admin/roles | user admin (admin.users.view / admin.users.manage); create and reset return a one-time `temporaryPassword`; 409 USERNAME_TAKEN, CANNOT_DEACTIVATE_SELF, CANNOT_REMOVE_OWN_ADMIN; 422 UNKNOWN_ROLE | A03 | W02 or a later admin screen |
+| GET/POST /api/v1/admin/users, PATCH /admin/users/{id}, POST …/{id}/activate · /deactivate · /reset-password, PUT …/{id}/roles, GET /admin/roles | user admin (admin.users.view / admin.users.manage); create and reset return a one-time `temporaryPassword`; 409 USERNAME_TAKEN, CANNOT_DEACTIVATE_SELF, CANNOT_REMOVE_OWN_ADMIN; 422 UNKNOWN_ROLE | A03 | W02 (Admin > Users) |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -56,6 +58,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A03: login rate limit uses a Postgres store (core_rate_limits), not express-rate-limit's memory store, to stay serverless-safe (06-12-2026).
 - A03: account lock end uses the API clock; the Neon clock differed by ~1.5 s and broke the lock test once (06-12-2026).
 - Details of the A03 choices live in hms-api/docs/decisions.md.
+- W02: hms-api got ACCESS_TOKEN_TTL_SECONDS (dev / test only) and `lockedUntil` on ACCOUNT_LOCKED, after the developer's "go 1 and 2" (06-12-2026).
+- W02: hms-web pins @tanstack/react-table 8 (npm latest 9 is a rewrite with a new API) (06-12-2026).
+- W02: one approved lint suppression: `react-hooks/incompatible-library` on the single useReactTable() line in DataTable.tsx; the rule stays on elsewhere (06-12-2026).
+- W02: the idle lock signs out on the server (POST /auth/logout) and unlocks with a fresh login, so a locked screen holds no live session; unsaved form input on the page is lost (06-12-2026).
+- W02: hospital name comes from VITE_HOSPITAL_NAME until A04's settings endpoint (06-12-2026).
+- W02: generated API client stays git-ignored; run `pnpm -C hms-web api:gen` after cloning and after API changes (orval wipes src/api/generated) (06-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -65,20 +73,18 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
 
 ## Notes for the next session
-- W02 (`go W02`): keep the access token in memory only (not localStorage); on 401 call POST /auth/refresh once
-  (axios sends the cookie through the Vite proxy, same origin) and retry; any refresh failure → login page. Load
-  /auth/me after login for roles + permissions. If `mustChangePassword` (also 403 PASSWORD_CHANGE_REQUIRED), show the
-  change-password screen first. Dev login: `admin` / ADMIN_PASSWORD from hms-api/.env (seeded on the dev branch).
+- Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
+  (RECEPTIONIST) on the dev branch; `pnpm -C hms-web e2e` needs E2E_ADMIN_USERNAME / E2E_ADMIN_PASSWORD.
+- New module screens: replace the "coming soon" entry in hms-web src/app/layout/menu.ts (comingSoon false + route),
+  use DataTable / PageHeader / EmptyState / ErrorState, guard with RequirePermission, and add en + hi texts.
+- A04 should serve the hospital name (settings) so the top bar stops using VITE_HOSPITAL_NAME.
 - A04: idempotency keys and auditMeta() now see the real user (req.user from requireAuth). Protect new routes with
   requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts and re-run the seed.
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
   A full run takes ~2 min, mostly the 200-call numbering race.
-- hms-web follow-ups for W02: (1) orval.config.ts `clean` deletes the committed src/api/generated/README.md; move the
-  README out of that folder or change `clean`; (2) replace the direct axios call in
-  src/features/home/components/ApiStatus.tsx with the generated `useGetHealth` hook (`pnpm api:gen` works now).
-- Not pushed yet: hms-api (4 A03 commits 741d546..c43ce97) and the workspace close-out commit.
-- hms-web build: one 541 kB chunk (175 kB gzip) triggers Vite's size warning; add route-level code splitting when module
-  screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
+- Pushed with the W02 close-out: hms-api e9fddb0..e260af4, hms-web 737090a..96a7697, workspace close-out commit.
+- hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
+  Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.
 - Pace is still the 40 h/week default; set the real one with `node scripts/plan.mjs config hours <n>`.
 - Reminders R02 (demo contacts) and R03 (the client's paper forms) are still due.

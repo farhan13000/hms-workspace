@@ -177,9 +177,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-06",
+      "doneAt": "2026-12-06"
     },
     {
       "id": "A04",
@@ -1269,6 +1269,20 @@
       "from": "doing",
       "to": "done",
       "note": "Auth, roles, permissions, user admin API; 129 tests green (run 2, c43ce97)"
+    },
+    {
+      "at": "2026-12-06T14:34:11.016Z",
+      "id": "W02",
+      "from": "todo",
+      "to": "doing",
+      "note": "started; handoff from A03"
+    },
+    {
+      "at": "2026-12-06T17:48:46.946Z",
+      "id": "W02",
+      "from": "doing",
+      "to": "done",
+      "note": "Shell, sign-in, refresh, idle lock, components, Admin > Users; 62 unit + 3 e2e green; token refresh checked with 60 s tokens"
     }
   ]
 }
