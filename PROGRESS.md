@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A04 done 07-12-2026)
-- Next ready: W03 (masters and settings screens on the A04 endpoints)
+- Current step: none (W03 done 07-12-2026)
+- Next ready: G1 (Platform gate v0.1.0), then A05 → W04 (plan order)
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 07-12-2026 | W03 | hms-web | Admin set-up screens (105 Vitest tests, Playwright set-up flow on dev): one master list page (search, active filter, paging, side-sheet form, deactivate with confirm) for departments, doctors, service categories, services and payer types; ₹ typed and sent as paise (digit maths, no floats), GST select in basis points, HSN/SAC; optional doctor ↔ login link; hospital profile with first-run 404 handled; a form per setting with "Use default"; numbering formats with live preview; CSV import of services (own small parser, row checks, per-row results); dashboard set-up checklist; hospital name from GET /hospital/public (VITE_HOSPITAL_NAME removed); API errors mapped to fields (applyApiError); en + hi | 2c064ae..d1caf36 |
+| 07-12-2026 | W03 | hms-api | Requested in W03 (developer's "ok"): operation id listServiceCategorys → listServiceCategories (plural option in registerMaster), openapi test extended (153 tests) | 53a5f63 |
 | 07-12-2026 | A04 | hms-api | Masters, settings, numbering formats (153 tests): masters tables (departments, doctors, service categories, services, payer types, single-row hospital profile; paise BigInt, GST basis points, hand-written CHECKs); list / create / update / deactivate / activate for each master (no deletes), /options pickers with active rows only, 409 CODE_EXISTS; hospital profile with a public name endpoint; settings catalog (Zod rule + default per key) with GET/PUT /settings; GET/PUT /numbering-formats with next-number preview (count never moves back); new permission admin.masters.view; `pnpm db:seed` creates default number series; `pnpm db:seed:demo` (dev only) loads 12 departments, 20 doctors, 150 services, 2 payer types; test timeout 60 s | 34963c2..96f4e7c |
 | 06-12-2026 | W02 | hms-web | App shell + sign-in (62 Vitest tests, 3 Playwright flows): axios layer with in-memory access token, one shared refresh on 401 (Web Locks across tabs), sign-out on failure, session restored on reload; RequireAuth / RequirePermission, `<Can>`, usePermission; login with a message per API code, forced change password, 15-min idle lock that ends the server session; sidebar from a permission-aware menu config (domain colours), top bar, user menu; 403 / 404 / coming-soon pages; components/hms first set incl. server-side DataTable; lib/format (paise, IST); Admin > Users on the A03 endpoints; all text en + hi. Orval config fixed (GETs were generated as mutations). | 737090a..96a7697 (local) |
 | 06-12-2026 | W02 | hms-api | Requested by W02 ("go 1 and 2"): ACCESS_TOKEN_TTL_SECONDS (short tokens outside production) and `lockedUntil` on ACCOUNT_LOCKED (RFC 7807 extension members); idempotency in-progress test made timing-independent (133 tests) | e9fddb0..e260af4 (local) |
@@ -30,12 +32,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/auth/me | user, roles, permissions (for menus and `<Can>`); works while a password change is pending | A03 | W02 |
 | POST /api/v1/auth/change-password | `{currentPassword, newPassword}` → new access token; 400 CURRENT_PASSWORD_WRONG / PASSWORD_UNCHANGED / PASSWORD_CONTAINS_USERNAME, 422 weak password. Any other route answers 403 PASSWORD_CHANGE_REQUIRED until done | A03 | W02 |
 | GET/POST /api/v1/admin/users, PATCH /admin/users/{id}, POST …/{id}/activate · /deactivate · /reset-password, PUT …/{id}/roles, GET /admin/roles | user admin (admin.users.view / admin.users.manage); create and reset return a one-time `temporaryPassword`; 409 USERNAME_TAKEN, CANNOT_DEACTIVATE_SELF, CANNOT_REMOVE_OWN_ADMIN; 422 UNKNOWN_ROLE | A03 | W02 (Admin > Users) |
-| GET /api/v1/masters/{departments,doctors,services,service-categories,payer-types} | paged list (`search`, `active`, `page`, `pageSize`; departments also `type`, doctors `departmentId`, services `categoryId` / `departmentId`) → `{items,total,page,pageSize}`; needs admin.masters.view | A04 | W03 |
-| POST /api/v1/masters/{…}, PATCH …/{id}, POST …/{id}/deactivate · /activate | create / edit / switch off and on (admin.masters.manage); codes upper-cased, 409 CODE_EXISTS; 404 `<MASTER>_NOT_FOUND`; doctors 422 UNKNOWN_DEPARTMENT / DEPARTMENT_INACTIVE / UNKNOWN_USER, 409 USER_ALREADY_LINKED; services 422 UNKNOWN_CATEGORY / CATEGORY_INACTIVE. Money in paise, GST in basis points (`gstRateBp`) | A04 | W03 |
+| GET /api/v1/masters/{departments,doctors,services,service-categories,payer-types} | paged list (`search`, `active`, `page`, `pageSize`; departments also `type`, doctors `departmentId`, services `categoryId` / `departmentId`) → `{items,total,page,pageSize}`; needs admin.masters.view | A04 | W03 (used) |
+| POST /api/v1/masters/{…}, PATCH …/{id}, POST …/{id}/deactivate · /activate | create / edit / switch off and on (admin.masters.manage); codes upper-cased, 409 CODE_EXISTS; 404 `<MASTER>_NOT_FOUND`; doctors 422 UNKNOWN_DEPARTMENT / DEPARTMENT_INACTIVE / UNKNOWN_USER, 409 USER_ALREADY_LINKED; services 422 UNKNOWN_CATEGORY / CATEGORY_INACTIVE. Money in paise, GST in basis points (`gstRateBp`) | A04 | W03 (used) |
 | GET /api/v1/masters/{…}/options | pickers for other screens: active rows only (doctors also need an active department), `search`, `limit` ≤ 50; any signed-in user | A04 | W03, then registration / OPD / billing |
-| GET /api/v1/hospital/public · GET /hospital · PUT /hospital | `{name}` without sign-in (login page, top bar); full profile when signed in (404 HOSPITAL_PROFILE_NOT_SET until saved); edit with admin.settings.manage (GSTIN checked, logo = file key only) | A04 | W03 (replace VITE_HOSPITAL_NAME) |
-| GET /api/v1/settings · PUT /settings/{key} | every setting with value, default, isDefault, description; PUT `{value}` checked against the key's rule (422 paths under `body.value`), 404 SETTING_NOT_FOUND; admin.settings.manage | A04 | W03 |
-| GET /api/v1/numbering-formats · PUT /numbering-formats/{docType} | prefix, padding, financial year, nextValue and `preview` per document type (UHID, INVOICE, RECEIPT, REFUND, PHARMACY_SALE, GRN); PUT `{prefix, padding}`; admin.settings.manage | A04 | W03 |
+| GET /api/v1/hospital/public · GET /hospital · PUT /hospital | `{name}` without sign-in (login page, top bar); full profile when signed in (404 HOSPITAL_PROFILE_NOT_SET until saved); edit with admin.settings.manage (GSTIN checked, logo = file key only) | A04 | W03 (login page, top bar, hospital profile) |
+| GET /api/v1/settings · PUT /settings/{key} | every setting with value, default, isDefault, description; PUT `{value}` checked against the key's rule (422 paths under `body.value`), 404 SETTING_NOT_FOUND; admin.settings.manage | A04 | W03 (used) |
+| GET /api/v1/numbering-formats · PUT /numbering-formats/{docType} | prefix, padding, financial year, nextValue and `preview` per document type (UHID, INVOICE, RECEIPT, REFUND, PHARMACY_SALE, GRN); PUT `{prefix, padding}`; admin.settings.manage | A04 | W03 (used) |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -69,7 +71,7 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W02: hms-web pins @tanstack/react-table 8 (npm latest 9 is a rewrite with a new API) (06-12-2026).
 - W02: one approved lint suppression: `react-hooks/incompatible-library` on the single useReactTable() line in DataTable.tsx; the rule stays on elsewhere (06-12-2026).
 - W02: the idle lock signs out on the server (POST /auth/logout) and unlocks with a fresh login, so a locked screen holds no live session; unsaved form input on the page is lost (06-12-2026).
-- W02: hospital name comes from VITE_HOSPITAL_NAME until A04's settings endpoint (06-12-2026).
+- W02: hospital name came from VITE_HOSPITAL_NAME until A04; replaced by GET /hospital/public in W03 (07-12-2026).
 - W02: generated API client stays git-ignored; run `pnpm -C hms-web api:gen` after cloning and after API changes (orval wipes src/api/generated) (06-12-2026).
 - A04: masters are deactivated, never deleted; pickers (`/options`) show active rows only and need just a signed-in user (07-12-2026).
 - A04: new permission admin.masters.view (MANAGEMENT, ACCOUNTS); writes need admin.masters.manage; hospital profile, settings and number formats need admin.settings.manage (07-12-2026).
@@ -78,6 +80,10 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A04: demo data only through `pnpm db:seed:demo`, which refuses any branch but dev (07-12-2026).
 - A04: Vitest test timeout raised from 20 s to 60 s: login-heavy tests take 4-9 s against Neon and passed 20 s on a slow hour (developer's choice) (07-12-2026).
 - Details of the A04 choices live in hms-api/docs/decisions.md.
+- W03: every master screen uses one generic MasterListPage + side Sheet form; masters are deactivated, never deleted (07-12-2026).
+- W03: money input is text in rupees converted on the digits (lib/rupees.ts), never through floats (07-12-2026).
+- W03: CSV import of services uses a small own CSV parser (no papaparse) and the normal create endpoint row by row, so the API applies every check; no bulk endpoint (developer accepted the default) (07-12-2026).
+- W03: settings screen treats a value equal to its default as "using the default" (the API's isDefault stays false once a row is saved) (07-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -92,8 +98,11 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   (RECEPTIONIST) on the dev branch; `pnpm -C hms-web e2e` needs E2E_ADMIN_USERNAME / E2E_ADMIN_PASSWORD.
 - New module screens: replace the "coming soon" entry in hms-web src/app/layout/menu.ts (comingSoon false + route),
   use DataTable / PageHeader / EmptyState / ErrorState, guard with RequirePermission, and add en + hi texts.
-- W03: use GET /hospital/public for the hospital name (login page and top bar) and drop VITE_HOSPITAL_NAME.
-  Run `pnpm -C hms-web api:gen` first. Demo masters are on dev (`pnpm -C hms-api db:seed:demo`, safe to rerun).
+- Demo masters are on dev (`pnpm -C hms-api db:seed:demo`, safe to rerun). The W03 e2e flow leaves deactivated
+  `E2E-*` masters on dev (unique per run); harmless, hidden from pickers.
+- Admin screens: pickers use `/options` with limit 50 (fine for ~12 departments / categories); a hospital with more
+  than 50 needs a searchable picker. The doctor login picker filters the first 100 matching users by the DOCTOR role.
+- A local hms-web `.env` with VITE_HOSPITAL_NAME is now ignored and can be deleted.
 - Hospital logo: only `logoFileKey` exists; the upload endpoint (lib/storage) is still to do.
 - Protect new routes with requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts
   and re-run `pnpm db:seed`.

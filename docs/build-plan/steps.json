@@ -210,9 +210,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-07",
+      "doneAt": "2026-12-07"
     },
     {
       "id": "G1",
@@ -1297,6 +1297,20 @@
       "from": "doing",
       "to": "done",
       "note": "Masters, settings, numbering formats; 153 tests green; demo seed on dev"
+    },
+    {
+      "at": "2026-12-07T08:52:52.766Z",
+      "id": "W03",
+      "from": "todo",
+      "to": "doing",
+      "note": "Handoff of A04 done (api:gen, no type fixes needed)"
+    },
+    {
+      "at": "2026-12-07T13:47:01.088Z",
+      "id": "W03",
+      "from": "doing",
+      "to": "done",
+      "note": "Admin set-up screens + CSV import; web 105 tests + e2e on dev; api 153 green"
     }
   ]
 }
