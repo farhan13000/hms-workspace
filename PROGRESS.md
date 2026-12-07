@@ -4,8 +4,11 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W03 done 07-12-2026)
-- Next ready: G1 (Platform gate v0.1.0), then A05 → W04 (plan order)
+- Current step: G1 (Platform gate v0.1.0), doing. Items 1, 3, 4, 5, 6 pass (fresh clone 07-12-2026, 2 fixes).
+  Item 2 open: `pnpm check` in a fresh clone failed twice on Neon connection drops (2nd run: 151/153, "Unable to start
+  a transaction", "Connection terminated"). Next: rerun `pnpm check` when Neon is calm (developer's choice); if green,
+  tag v0.1.0 in hms-api and hms-web (push only on "push"), then close-out.
+- Next ready after G1: A05 → W04 (plan order)
 - Blocked: none
 
 ## Done log (newest first)
@@ -84,14 +87,18 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W03: money input is text in rupees converted on the digits (lib/rupees.ts), never through floats (07-12-2026).
 - W03: CSV import of services uses a small own CSV parser (no papaparse) and the normal create endpoint row by row, so the API applies every check; no bulk endpoint (developer accepted the default) (07-12-2026).
 - W03: settings screen treats a value equal to its default as "using the default" (the API's isDefault stays false once a row is saved) (07-12-2026).
+- G1: a fresh clone installs before .env exists (prisma.config.ts reads process.env.DIRECT_URL), and root `pnpm dev` runs api:gen itself when hms-web/src/api/generated is missing (07-12-2026).
+- G1: API test files that sign in once refresh their access tokens (keepFresh) so a slow Neon run longer than 15 min does not turn into 401s (07-12-2026).
+- G1: a client-side DB query / connection time limit (a dropped Neon connection hung one request for 4 min) is deferred to D01 (developer's choice) (07-12-2026).
+- Details of the G1 choices live in hms-api/docs/decisions.md.
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
 | 1 | S00 | BUILD_PLAN.md was generated from the tracker page "HMS Solo Build.html", not the Project doc claude/hms-solo-build-prompts.md. Replace it with the Project doc if they differ. | open |
 | 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | open (not blocking until A05) |
-| 4 | A04 | GST on hospital services: the demo rate list uses 0 % (healthcare exempt) for clinical services and 18 % for a few non-clinical extras (TV, attendant bed, cosmetic procedures). Confirm the rates and HSN/SAC codes with the client's CA before go-live. | open |
 | 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
+| 4 | A04 | GST on hospital services: the demo rate list uses 0 % (healthcare exempt) for clinical services and 18 % for a few non-clinical extras (TV, attendant bed, cosmetic procedures). Confirm the rates and HSN/SAC codes with the client's CA before go-live. | open |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -108,7 +115,8 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   and re-run `pnpm db:seed`.
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
   A full run now takes 7-12 min (153 tests over the network).
-- Pushed with the A04 close-out: hms-api 34963c2..96f4e7c and the workspace close-out commit.
+- D01 to-do from G1: give the Neon pool a query / connection time limit (a dropped connection hung a request for
+  4 min); Neon dropped connections and slowed the test run to 31 min on 07-12-2026 (usual 7-12 min).
 - hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
   Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.

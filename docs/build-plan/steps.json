@@ -227,8 +227,8 @@
       ],
       "gate": true,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-07",
       "doneAt": null
     },
     {
@@ -1311,6 +1311,13 @@
       "from": "doing",
       "to": "done",
       "note": "Admin set-up screens + CSV import; web 105 tests + e2e on dev; api 153 green"
+    },
+    {
+      "at": "2026-12-07T13:59:27.122Z",
+      "id": "G1",
+      "from": "todo",
+      "to": "doing",
+      "note": "Platform gate started"
     }
   ]
 }
