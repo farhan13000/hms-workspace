@@ -227,9 +227,9 @@
       ],
       "gate": true,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-07",
-      "doneAt": null
+      "doneAt": "2026-12-07"
     },
     {
       "id": "A05",
@@ -1318,6 +1318,13 @@
       "from": "todo",
       "to": "doing",
       "note": "Platform gate started"
+    },
+    {
+      "at": "2026-12-07T16:46:06.982Z",
+      "id": "G1",
+      "from": "doing",
+      "to": "done",
+      "note": "Gate passed: all 6 items; pnpm check green in a fresh clone (3rd run, Neon drops on 1st/2nd); v0.1.0 tagged locally in hms-api 5aa7c85 and hms-web cc5060f"
     }
   ]
 }

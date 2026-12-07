@@ -4,16 +4,16 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: G1 (Platform gate v0.1.0), doing. Items 1, 3, 4, 5, 6 pass (fresh clone 07-12-2026, 2 fixes).
-  Item 2 open: `pnpm check` in a fresh clone failed twice on Neon connection drops (2nd run: 151/153, "Unable to start
-  a transaction", "Connection terminated"). Next: rerun `pnpm check` when Neon is calm (developer's choice); if green,
-  tag v0.1.0 in hms-api and hms-web (push only on "push"), then close-out.
-- Next ready after G1: A05 → W04 (plan order)
+- Current step: none (G1 done 07-12-2026; v0.1.0 tagged in hms-api and hms-web)
+- Next ready: A05 (M01 registration API), then W04 (plan order). A05 needs docs/specs/M01.md filled first (R03 forms too).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 07-12-2026 | G1 | workspace | Platform gate: root `pnpm dev` runs api:gen itself when hms-web's generated client is missing (fresh clone); readiness report all pass | 64f8d10, af76dde |
+| 07-12-2026 | G1 | hms-api | Platform gate v0.1.0: fresh clone installs before .env exists (prisma.config.ts), long test files refresh their tokens (keepFresh), G1 decisions; `pnpm check` green in a fresh clone (153 tests); tag v0.1.0 | 3582cb8..5aa7c85, v0.1.0 |
+| 07-12-2026 | G1 | hms-web | Platform gate v0.1.0: README note on the first api:gen; `pnpm check` part green (107 tests + build), 4 Playwright flows pass on dev (token refresh skipped by design); tag v0.1.0 | cc5060f, v0.1.0 |
 | 07-12-2026 | W03 | hms-web | Admin set-up screens (105 Vitest tests, Playwright set-up flow on dev): one master list page (search, active filter, paging, side-sheet form, deactivate with confirm) for departments, doctors, service categories, services and payer types; ₹ typed and sent as paise (digit maths, no floats), GST select in basis points, HSN/SAC; optional doctor ↔ login link; hospital profile with first-run 404 handled; a form per setting with "Use default"; numbering formats with live preview; CSV import of services (own small parser, row checks, per-row results); dashboard set-up checklist; hospital name from GET /hospital/public (VITE_HOSPITAL_NAME removed); API errors mapped to fields (applyApiError); en + hi | 2c064ae..d1caf36 |
 | 07-12-2026 | W03 | hms-api | Requested in W03 (developer's "ok"): operation id listServiceCategorys → listServiceCategories (plural option in registerMaster), openapi test extended (153 tests) | 53a5f63 |
 | 07-12-2026 | A04 | hms-api | Masters, settings, numbering formats (153 tests): masters tables (departments, doctors, service categories, services, payer types, single-row hospital profile; paise BigInt, GST basis points, hand-written CHECKs); list / create / update / deactivate / activate for each master (no deletes), /options pickers with active rows only, 409 CODE_EXISTS; hospital profile with a public name endpoint; settings catalog (Zod rule + default per key) with GET/PUT /settings; GET/PUT /numbering-formats with next-number preview (count never moves back); new permission admin.masters.view; `pnpm db:seed` creates default number series; `pnpm db:seed:demo` (dev only) loads 12 departments, 20 doctors, 150 services, 2 payer types; test timeout 60 s | 34963c2..96f4e7c |
@@ -116,7 +116,11 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
   A full run now takes 7-12 min (153 tests over the network).
 - D01 to-do from G1: give the Neon pool a query / connection time limit (a dropped connection hung a request for
-  4 min); Neon dropped connections and slowed the test run to 31 min on 07-12-2026 (usual 7-12 min).
+  4 min); Neon dropped connections and slowed the test run to 31 min on 07-12-2026 (usual 7-12 min). Two check runs
+  failed on that; the third (same code) was green in 10.7 min.
+- v0.1.0 tags exist locally in hms-api (5aa7c85) and hms-web (cc5060f); they go to GitHub with the next "push"
+  (`git push origin v0.1.0` in each repo).
+- The G1 scratch clone sits in the session scratchpad and can be deleted; it is not part of the workspace.
 - hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
   Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.
