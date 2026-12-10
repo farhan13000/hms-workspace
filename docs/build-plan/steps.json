@@ -243,9 +243,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-10",
+      "doneAt": "2026-12-10"
     },
     {
       "id": "W04",
@@ -1325,6 +1325,20 @@
       "from": "doing",
       "to": "done",
       "note": "Gate passed: all 6 items; pnpm check green in a fresh clone (3rd run, Neon drops on 1st/2nd); v0.1.0 tagged locally in hms-api 5aa7c85 and hms-web cc5060f"
+    },
+    {
+      "at": "2026-12-10T14:51:35.862Z",
+      "id": "A05",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T15:39:35.728Z",
+      "id": "A05",
+      "from": "doing",
+      "to": "done",
+      "note": "M01 API: 194 tests green, checklist docs/checklists/M01.md"
     }
   ]
 }

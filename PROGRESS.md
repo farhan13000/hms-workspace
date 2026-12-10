@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (G1 done 07-12-2026; v0.1.0 tagged in hms-api and hms-web)
-- Next ready: A05 (M01 registration API), then W04 (plan order). A05 needs docs/specs/M01.md filled first (R03 forms too).
+- Current step: none (A05 done 10-12-2026)
+- Next ready: W04 (M01 registration screens on the A05 endpoints).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 10-12-2026 | A05 | hms-api | M01 patient registration API (194 tests): patient / alert / merge tables with pg_trgm name index and hand-written CHECKs; quick + full registration with UHID `UHID/2026-27/000123-6` (gapless numbering + Luhn check digit), Idempotency-Key, audit; duplicate scoring with the spec's weights (≥ 85 refused until `duplicateOverride.reason`); search by mobile / UHID / fuzzy name; PATCH with version check and sensitive fields (`patient.edit_sensitive` + reason); SMS queued to old + new mobile; merge (older survives, alerts move, snapshot kept); alerts; patient card PDF (pdfmake, QR = UHID); idempotency now stores only 2xx; docs/checklists/M01.md | 73f3d47..0b83307 |
+| 10-12-2026 | A05 | workspace | docs/specs/M01.md written from the M01 spec artifact | ae6a4a5 |
 | 07-12-2026 | G1 | workspace | Platform gate: root `pnpm dev` runs api:gen itself when hms-web's generated client is missing (fresh clone); readiness report all pass | 64f8d10, af76dde |
 | 07-12-2026 | G1 | hms-api | Platform gate v0.1.0: fresh clone installs before .env exists (prisma.config.ts), long test files refresh their tokens (keepFresh), G1 decisions; `pnpm check` green in a fresh clone (153 tests); tag v0.1.0 | 3582cb8..5aa7c85, v0.1.0 |
 | 07-12-2026 | G1 | hms-web | Platform gate v0.1.0: README note on the first api:gen; `pnpm check` part green (107 tests + build), 4 Playwright flows pass on dev (token refresh skipped by design); tag v0.1.0 | cc5060f, v0.1.0 |
@@ -41,6 +43,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/hospital/public · GET /hospital · PUT /hospital | `{name}` without sign-in (login page, top bar); full profile when signed in (404 HOSPITAL_PROFILE_NOT_SET until saved); edit with admin.settings.manage (GSTIN checked, logo = file key only) | A04 | W03 (login page, top bar, hospital profile) |
 | GET /api/v1/settings · PUT /settings/{key} | every setting with value, default, isDefault, description; PUT `{value}` checked against the key's rule (422 paths under `body.value`), 404 SETTING_NOT_FOUND; admin.settings.manage | A04 | W03 (used) |
 | GET /api/v1/numbering-formats · PUT /numbering-formats/{docType} | prefix, padding, financial year, nextValue and `preview` per document type (UHID, INVOICE, RECEIPT, REFUND, PHARMACY_SALE, GRN); PUT `{prefix, padding}`; admin.settings.manage | A04 | W03 (used) |
+| POST /api/v1/patients | register (`patient.create`, Idempotency-Key header required): `mode` QUICK (firstName, gender M/F/OTHER, `dateOfBirth` or `ageYears`, mobile, category, defaultPayer) or FULL (+ addressLine, city, state, pincode); guardian required under 18; 201 Patient with `uhid`, `fullName`, `ageYears`, `dobEstimated`, `version`. 409 DUPLICATE_SUSPECTED with `candidates` → resend with `duplicateOverride: {reason}`; 422 VALIDATION_FAILED | A05 | W04 |
+| POST /api/v1/patients/duplicate-check | live duplicate panel while typing (`patient.create`): same fields + `excludePatientId` → candidates `{patientId, uhid, fullName, score, matched}` with score ≥ 60 | A05 | W04 |
+| GET /api/v1/patients/search?q= | `patient.view`; q ≥ 2 chars: mobile (family list), UHID with or without check digit, 14-digit ABHA, or part of a name (fuzzy); top 20 PatientSummary with `mobileMasked` | A05 | W04 |
+| GET /api/v1/patients/{id} | full Patient with active `alerts`; 404 PATIENT_NOT_FOUND; 409 PATIENT_MERGED with `survivor {id, uhid}` (redirect) | A05 | W04 |
+| PATCH /api/v1/patients/{id} | `patient.edit`; body needs `version`; 409 VERSION_CONFLICT; name / gender / DOB → 422 SENSITIVE_FIELD unless `patient.edit_sensitive` + `reason` (estimated → real DOB allowed) | A05 | W04 |
+| POST /api/v1/patients/{id}/merge | `patient.merge` (ADMIN): `{otherPatientId, reason, survivorId?}` → `{survivor, merged}`; 422 MERGE_SAME_PATIENT, 409 PATIENT_MERGED | A05 | W04 / MRD screen |
+| GET /api/v1/patients/{id}/card | patient card PDF (`application/pdf`, inline), QR = UHID | A05 | W04 |
+| POST /api/v1/patients/{id}/alerts · POST …/alerts/{alertId}/deactivate | `patient.edit`: `{text, severity}` (LOW/MEDIUM/HIGH, default MEDIUM); 404 PATIENT_ALERT_NOT_FOUND | A05 | W04 |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -91,14 +101,27 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - G1: API test files that sign in once refresh their access tokens (keepFresh) so a slow Neon run longer than 15 min does not turn into 401s (07-12-2026).
 - G1: a client-side DB query / connection time limit (a dropped Neon connection hung one request for 4 min) is deferred to D01 (developer's choice) (07-12-2026).
 - Details of the G1 choices live in hms-api/docs/decisions.md.
+- A05: UHID = platform numbering + "-" + Luhn check digit (`UHID/2026-27/000123-6`), not the spec's `HSP-26-…` with gaps (developer's "ok") (10-12-2026).
+- A05: name / gender / DOB edits need new permission patient.edit_sensitive (ADMIN) + reason (422 SENSITIVE_FIELD otherwise); the spec's change-request approval comes later (10-12-2026).
+- A05: platform wins over the spec: 422 not 400, pg_trgm not OpenSearch, existing patient.* codes, Aadhaar not stored at all (10-12-2026).
+- A05: duplicate override is `duplicateOverride: {reason}` (spec asks for a reason) instead of the step text's `force = true` (10-12-2026).
+- A05: idempotency middleware now stores only 2xx responses, so a refused request can be corrected and resent with the same key (all routes) (10-12-2026).
+- A05: concurrent registration of one person is serialised by an advisory lock on the mobile inside the create transaction (10-12-2026).
+- A05: pdfmake renders with built-in Helvetica only (no ₹ glyph, money printed as "Rs."); file and URL access switched off (10-12-2026).
+- Details of the A05 choices live in hms-api/docs/decisions.md; spec coverage in hms-api/docs/checklists/M01.md.
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
 | 1 | S00 | BUILD_PLAN.md was generated from the tracker page "HMS Solo Build.html", not the Project doc claude/hms-solo-build-prompts.md. Replace it with the Project doc if they differ. | open |
-| 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | open (not blocking until A05) |
+| 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | M01 filled in A05 (ae6a4a5); M02..M12 still placeholders (M02 needed for A06) |
 | 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
 | 4 | A04 | GST on hospital services: the demo rate list uses 0 % (healthcare exempt) for clinical services and 18 % for a few non-clinical extras (TV, attendant bed, cosmetic procedures). Confirm the rates and HSN/SAC codes with the client's CA before go-live. | open |
+| 5 | A05 | Spec edge case "no mobile (elderly, poor): mobile may be blank with a reason". A05 requires the mobile. Allow blank + reason (and how does search / SMS behave then)? | open |
+| 6 | A05 | Encrypt the patient mobile at rest? Stored as plain 10 digits now (needed for exact search and the duplicate check). | open |
+| 7 | A05 | Spec asks for phonetic name matching tuned for Indian names (Mohd / Mohammad). A05 uses trigram similarity only; add a phonetic step later? | open |
+| 8 | A05 | Spec workflows not in the build plan yet: change requests for sensitive fields (BR-04), MRD merge approval + unmerge (BR-09, TC-11), emergency registration (BR-13, TC-12). Which step builds them? | open |
+| 9 | A05 | An age-only registration repeating an existing patient scores 78 (estimated DOB = year match only), so it is a "possible" match and not blocked. Spec-faithful; confirm this is wanted. | open |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -114,7 +137,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - Protect new routes with requireAuth() + requirePermission('<code>'); add any new permission codes to catalog.ts
   and re-run `pnpm db:seed`.
 - Every hms-api test run resets the Neon test branch; the agent must ask before each run (or the developer runs it).
-  A full run now takes 7-12 min (153 tests over the network).
+  A full run now takes 10-13 min (194 tests over the network; 12.6 min on 10-12-2026).
+- W04: the patient endpoints are in "API ready for web"; a 409 DUPLICATE_SUSPECTED is retried with the same
+  Idempotency-Key plus `duplicateOverride.reason`. Spec coverage and the "later" items: hms-api/docs/checklists/M01.md.
+- Dev holds 4 fake smoke patients (`UHID/2026-27/000001`–`000004`, "Smoke Test Patient", some merged); harmless.
+- To give another role sensitive edits or merge: add `patient.edit_sensitive` / `patient.merge` in catalog.ts and
+  re-run `pnpm db:seed`.
 - D01 to-do from G1: give the Neon pool a query / connection time limit (a dropped connection hung a request for
   4 min); Neon dropped connections and slowed the test run to 31 min on 07-12-2026 (usual 7-12 min). Two check runs
   failed on that; the third (same code) was green in 10.7 min.
