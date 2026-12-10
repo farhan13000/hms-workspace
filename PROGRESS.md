@@ -148,7 +148,7 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   A full run now takes 10-13 min (194 tests over the network; 12.6 min on 10-12-2026).
 - W04: the patient endpoints are in "API ready for web"; a 409 DUPLICATE_SUSPECTED is retried with the same
   Idempotency-Key plus `duplicateOverride.reason`. Spec coverage and the "later" items: hms-api/docs/checklists/M01.md.
-- W04 Playwright:  registers one patient per run on dev (unique "Etoe…" surname; 2 so far). When all
+- W04 Playwright: `patients.spec.ts` registers one patient per run on dev (unique "Etoe…" surname; 2 so far). When all
   flows run in parallel, admin sign-in sometimes takes > 5 s and auth / masters flows time out; they pass alone.
 - hms-web bundle is now 1.2 MB (358 kB gzip) after W04: add route-level code splitting (React Router lazy) soon.
 - Dev holds 4 fake smoke patients (`UHID/2026-27/000001`–`000004`, "Smoke Test Patient", some merged); harmless.
