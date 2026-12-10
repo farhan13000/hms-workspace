@@ -259,9 +259,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-10",
+      "doneAt": "2026-12-10"
     },
     {
       "id": "A06",
@@ -1339,6 +1339,20 @@
       "from": "doing",
       "to": "done",
       "note": "M01 API: 194 tests green, checklist docs/checklists/M01.md"
+    },
+    {
+      "at": "2026-12-10T15:45:27.518Z",
+      "id": "W04",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T16:29:49.127Z",
+      "id": "W04",
+      "from": "doing",
+      "to": "done",
+      "note": "M01 screens: 131 Vitest + Playwright patient flow green"
     }
   ]
 }

@@ -4,13 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A05 done 10-12-2026)
-- Next ready: W04 (M01 registration screens on the A05 endpoints).
+- Current step: none (W04 done 10-12-2026)
+- Next ready: A06 (M02 OPD appointments & token API); needs docs/specs/M02.md filled first.
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 10-12-2026 | W04 | hms-web | M01 patient screens (131 Vitest tests, Playwright patient flow on dev): /registration search (F3, F2 after a search, pre-fill from the search text), top-bar patient search (↑/↓/Enter, scanner-friendly; hidden on /registration), /registration/new Quick/Full form (age ↔ DOB with 1 July estimate, guardian under 18, Enter saves, Esc cancels, live possible-matches panel), duplicate dialog with side-by-side compare ("Use this patient" / "Create anyway" with reason, same Idempotency-Key), success screen with UHID and print, /patients/:id profile (PatientBanner, Details edit with locked sensitive fields or ReasonDialog, VERSION_CONFLICT reload, alerts, empty Visits/Bills, merged → survivor redirect), /patients/merge (admin), print layouts 80 mm card / wristband / A5 with Code 128 barcode; react-to-print + JsBarcode added; orval generates header parameters; en + hi | 49005ca..6d2ec6b |
 | 10-12-2026 | A05 | hms-api | M01 patient registration API (194 tests): patient / alert / merge tables with pg_trgm name index and hand-written CHECKs; quick + full registration with UHID `UHID/2026-27/000123-6` (gapless numbering + Luhn check digit), Idempotency-Key, audit; duplicate scoring with the spec's weights (≥ 85 refused until `duplicateOverride.reason`); search by mobile / UHID / fuzzy name; PATCH with version check and sensitive fields (`patient.edit_sensitive` + reason); SMS queued to old + new mobile; merge (older survives, alerts move, snapshot kept); alerts; patient card PDF (pdfmake, QR = UHID); idempotency now stores only 2xx; docs/checklists/M01.md | 73f3d47..0b83307 |
 | 10-12-2026 | A05 | workspace | docs/specs/M01.md written from the M01 spec artifact | ae6a4a5 |
 | 07-12-2026 | G1 | workspace | Platform gate: root `pnpm dev` runs api:gen itself when hms-web's generated client is missing (fresh clone); readiness report all pass | 64f8d10, af76dde |
@@ -43,14 +44,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/hospital/public · GET /hospital · PUT /hospital | `{name}` without sign-in (login page, top bar); full profile when signed in (404 HOSPITAL_PROFILE_NOT_SET until saved); edit with admin.settings.manage (GSTIN checked, logo = file key only) | A04 | W03 (login page, top bar, hospital profile) |
 | GET /api/v1/settings · PUT /settings/{key} | every setting with value, default, isDefault, description; PUT `{value}` checked against the key's rule (422 paths under `body.value`), 404 SETTING_NOT_FOUND; admin.settings.manage | A04 | W03 (used) |
 | GET /api/v1/numbering-formats · PUT /numbering-formats/{docType} | prefix, padding, financial year, nextValue and `preview` per document type (UHID, INVOICE, RECEIPT, REFUND, PHARMACY_SALE, GRN); PUT `{prefix, padding}`; admin.settings.manage | A04 | W03 (used) |
-| POST /api/v1/patients | register (`patient.create`, Idempotency-Key header required): `mode` QUICK (firstName, gender M/F/OTHER, `dateOfBirth` or `ageYears`, mobile, category, defaultPayer) or FULL (+ addressLine, city, state, pincode); guardian required under 18; 201 Patient with `uhid`, `fullName`, `ageYears`, `dobEstimated`, `version`. 409 DUPLICATE_SUSPECTED with `candidates` → resend with `duplicateOverride: {reason}`; 422 VALIDATION_FAILED | A05 | W04 |
-| POST /api/v1/patients/duplicate-check | live duplicate panel while typing (`patient.create`): same fields + `excludePatientId` → candidates `{patientId, uhid, fullName, score, matched}` with score ≥ 60 | A05 | W04 |
-| GET /api/v1/patients/search?q= | `patient.view`; q ≥ 2 chars: mobile (family list), UHID with or without check digit, 14-digit ABHA, or part of a name (fuzzy); top 20 PatientSummary with `mobileMasked` | A05 | W04 |
-| GET /api/v1/patients/{id} | full Patient with active `alerts`; 404 PATIENT_NOT_FOUND; 409 PATIENT_MERGED with `survivor {id, uhid}` (redirect) | A05 | W04 |
-| PATCH /api/v1/patients/{id} | `patient.edit`; body needs `version`; 409 VERSION_CONFLICT; name / gender / DOB → 422 SENSITIVE_FIELD unless `patient.edit_sensitive` + `reason` (estimated → real DOB allowed) | A05 | W04 |
-| POST /api/v1/patients/{id}/merge | `patient.merge` (ADMIN): `{otherPatientId, reason, survivorId?}` → `{survivor, merged}`; 422 MERGE_SAME_PATIENT, 409 PATIENT_MERGED | A05 | W04 / MRD screen |
-| GET /api/v1/patients/{id}/card | patient card PDF (`application/pdf`, inline), QR = UHID | A05 | W04 |
-| POST /api/v1/patients/{id}/alerts · POST …/alerts/{alertId}/deactivate | `patient.edit`: `{text, severity}` (LOW/MEDIUM/HIGH, default MEDIUM); 404 PATIENT_ALERT_NOT_FOUND | A05 | W04 |
+| POST /api/v1/patients | register (`patient.create`, Idempotency-Key header required): `mode` QUICK (firstName, gender M/F/OTHER, `dateOfBirth` or `ageYears`, mobile, category, defaultPayer) or FULL (+ addressLine, city, state, pincode); guardian required under 18; 201 Patient with `uhid`, `fullName`, `ageYears`, `dobEstimated`, `version`. 409 DUPLICATE_SUSPECTED with `candidates` → resend with `duplicateOverride: {reason}`; 422 VALIDATION_FAILED | A05 | W04 (used) |
+| POST /api/v1/patients/duplicate-check | live duplicate panel while typing (`patient.create`): same fields + `excludePatientId` → candidates `{patientId, uhid, fullName, score, matched}` with score ≥ 60 | A05 | W04 (used) |
+| GET /api/v1/patients/search?q= | `patient.view`; q ≥ 2 chars: mobile (family list), UHID with or without check digit, 14-digit ABHA, or part of a name (fuzzy); top 20 PatientSummary with `mobileMasked` | A05 | W04 (used) |
+| GET /api/v1/patients/{id} | full Patient with active `alerts`; 404 PATIENT_NOT_FOUND; 409 PATIENT_MERGED with `survivor {id, uhid}` (redirect) | A05 | W04 (used) |
+| PATCH /api/v1/patients/{id} | `patient.edit`; body needs `version`; 409 VERSION_CONFLICT; name / gender / DOB → 422 SENSITIVE_FIELD unless `patient.edit_sensitive` + `reason` (estimated → real DOB allowed) | A05 | W04 (used) |
+| POST /api/v1/patients/{id}/merge | `patient.merge` (ADMIN): `{otherPatientId, reason, survivorId?}` → `{survivor, merged}`; 422 MERGE_SAME_PATIENT, 409 PATIENT_MERGED | A05 | W04 (used, merge page) |
+| GET /api/v1/patients/{id}/card | patient card PDF (`application/pdf`, inline), QR = UHID | A05 | W04 (used) |
+| POST /api/v1/patients/{id}/alerts · POST …/alerts/{alertId}/deactivate | `patient.edit`: `{text, severity}` (LOW/MEDIUM/HIGH, default MEDIUM); 404 PATIENT_ALERT_NOT_FOUND | A05 | W04 (used) |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -109,6 +110,11 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A05: concurrent registration of one person is serialised by an advisory lock on the mobile inside the create transaction (10-12-2026).
 - A05: pdfmake renders with built-in Helvetica only (no ₹ glyph, money printed as "Rs."); file and URL access switched off (10-12-2026).
 - Details of the A05 choices live in hms-api/docs/decisions.md; spec coverage in hms-api/docs/checklists/M01.md.
+- W04: patient profile route is /patients/:id (UUID), not the spec's /patients/{uhid}: a UHID holds slashes (10-12-2026).
+- W04: sensitive fields are locked for users without patient.edit_sensitive (no change-request workflow yet); admins give a reason in ReasonDialog (10-12-2026).
+- W04: print layouts are built in the browser (react-to-print + JsBarcode Code 128, UHID only); the API PDF card is not used yet (10-12-2026).
+- W04: patient form selects are native <select> (NativeSelect) for keyboard speed; the top-bar search is hidden on /registration (one search box per screen) (10-12-2026).
+- W04: orval output setting headers: true, so header parameters (Idempotency-Key) become typed hook arguments (10-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -122,6 +128,8 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 7 | A05 | Spec asks for phonetic name matching tuned for Indian names (Mohd / Mohammad). A05 uses trigram similarity only; add a phonetic step later? | open |
 | 8 | A05 | Spec workflows not in the build plan yet: change requests for sensitive fields (BR-04), MRD merge approval + unmerge (BR-09, TC-11), emergency registration (BR-13, TC-12). Which step builds them? | open |
 | 9 | A05 | An age-only registration repeating an existing patient scores 78 (estimated DOB = year match only), so it is a "possible" match and not blocked. Spec-faithful; confirm this is wanted. | open |
+| 10 | W04 | Hindi texts for the patient screens were written by the agent; have a Hindi reader review them (and the earlier screens). | open |
+| 11 | W04 | Spec W1-W5 parts not built yet: merge request to MRD, photo capture, ABHA (A25), pincode auto-fill (no pincode master), emergency registration (W6), quick filters and counter status bar, WhatsApp e-card. Which steps take them? | open |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -140,6 +148,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   A full run now takes 10-13 min (194 tests over the network; 12.6 min on 10-12-2026).
 - W04: the patient endpoints are in "API ready for web"; a 409 DUPLICATE_SUSPECTED is retried with the same
   Idempotency-Key plus `duplicateOverride.reason`. Spec coverage and the "later" items: hms-api/docs/checklists/M01.md.
+- W04 Playwright:  registers one patient per run on dev (unique "Etoe…" surname; 2 so far). When all
+  flows run in parallel, admin sign-in sometimes takes > 5 s and auth / masters flows time out; they pass alone.
+- hms-web bundle is now 1.2 MB (358 kB gzip) after W04: add route-level code splitting (React Router lazy) soon.
 - Dev holds 4 fake smoke patients (`UHID/2026-27/000001`–`000004`, "Smoke Test Patient", some merged); harmless.
 - To give another role sensitive edits or merge: add `patient.edit_sensitive` / `patient.merge` in catalog.ts and
   re-run `pnpm db:seed`.
