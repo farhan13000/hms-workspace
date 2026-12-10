@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W04 done 10-12-2026)
-- Next ready: A06 (M02 OPD appointments & token API); needs docs/specs/M02.md filled first.
+- Current step: none (A06 done 11-12-2026)
+- Next ready: W05 (M02 OPD screens + token display, hms-web), on the A06 endpoints below.
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 11-12-2026 | A06 | hms-api | M02 OPD appointments and token queue API (236 tests; OPD 37): opd tables (weekly schedules, leave / extra sessions, appointments, visits, token counters, display devices) with partial unique indexes (Prisma `partialIndexes` preview) and hand-written CHECKs; slot grid worked out on request (FREE / BOOKED / BLOCKED / PAST / FULL); book (Idempotency-Key; 409 SLOT_TAKEN with nextFree, DUPLICATE_APPOINTMENT, SESSION_FULL), reschedule, cancel with reason, check-in and walk-in with gapless tokens per doctor per token day (`T-007`, reset at opd.tokenResetTime); follow-up fee within the doctor's follow-up days, once, reason stored; queue order with late grace, priority credit and a 5-place cap; call next / start / complete (409 INVALID_STATUS); day-end NO_SHOW for past days; TV board with display-device tokens (tokens and rooms only); SMS on book / reschedule / cancel; new permissions and 4 settings; docs/checklists/M02.md | 2a7543a..777c21c |
+| 11-12-2026 | A06 | workspace | docs/specs/M02.md written from the M02 spec artifact | (this commit) |
 | 10-12-2026 | W04 | hms-web | M01 patient screens (131 Vitest tests, Playwright patient flow on dev): /registration search (F3, F2 after a search, pre-fill from the search text), top-bar patient search (↑/↓/Enter, scanner-friendly; hidden on /registration), /registration/new Quick/Full form (age ↔ DOB with 1 July estimate, guardian under 18, Enter saves, Esc cancels, live possible-matches panel), duplicate dialog with side-by-side compare ("Use this patient" / "Create anyway" with reason, same Idempotency-Key), success screen with UHID and print, /patients/:id profile (PatientBanner, Details edit with locked sensitive fields or ReasonDialog, VERSION_CONFLICT reload, alerts, empty Visits/Bills, merged → survivor redirect), /patients/merge (admin), print layouts 80 mm card / wristband / A5 with Code 128 barcode; react-to-print + JsBarcode added; orval generates header parameters; en + hi | 49005ca..6d2ec6b |
 | 10-12-2026 | A05 | hms-api | M01 patient registration API (194 tests): patient / alert / merge tables with pg_trgm name index and hand-written CHECKs; quick + full registration with UHID `UHID/2026-27/000123-6` (gapless numbering + Luhn check digit), Idempotency-Key, audit; duplicate scoring with the spec's weights (≥ 85 refused until `duplicateOverride.reason`); search by mobile / UHID / fuzzy name; PATCH with version check and sensitive fields (`patient.edit_sensitive` + reason); SMS queued to old + new mobile; merge (older survives, alerts move, snapshot kept); alerts; patient card PDF (pdfmake, QR = UHID); idempotency now stores only 2xx; docs/checklists/M01.md | 73f3d47..0b83307 |
 | 10-12-2026 | A05 | workspace | docs/specs/M01.md written from the M01 spec artifact | ae6a4a5 |
@@ -52,6 +54,19 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | POST /api/v1/patients/{id}/merge | `patient.merge` (ADMIN): `{otherPatientId, reason, survivorId?}` → `{survivor, merged}`; 422 MERGE_SAME_PATIENT, 409 PATIENT_MERGED | A05 | W04 (used, merge page) |
 | GET /api/v1/patients/{id}/card | patient card PDF (`application/pdf`, inline), QR = UHID | A05 | W04 (used) |
 | POST /api/v1/patients/{id}/alerts · POST …/alerts/{alertId}/deactivate | `patient.edit`: `{text, severity}` (LOW/MEDIUM/HIGH, default MEDIUM); 404 PATIENT_ALERT_NOT_FOUND | A05 | W04 (used) |
+| GET/POST /api/v1/opd/schedules, PATCH …/{id}, POST …/{id}/deactivate | weekly sessions (view: `opd.view`; write: `opd.schedule.manage`, ADMIN): `{doctorId, weekday 1-7, startTime, endTime "HH:MM", slotMinutes 5-60, maxPatients, room}`; 409 SCHEDULE_OVERLAP (doctor or room) | A06 | W05 |
+| GET/POST /api/v1/opd/schedule-exceptions, POST …/{id}/deactivate | leave (whole day or times) / EXTRA_SESSION with reason; 409 APPOINTMENTS_BOOKED when leave would hide bookings, SCHEDULE_OVERLAP; 422 DATE_IN_PAST | A06 | W05 |
+| GET /api/v1/opd/doctors/{doctorId}/slots?date= | `opd.view`: `{onLeave, sessions[{kind, startTime, endTime, room, booked, maxPatients, slots[{time, status FREE/BOOKED/BLOCKED/PAST/FULL, appointmentId}]}]}` | A06 | W05 |
+| GET /api/v1/opd/appointments?date=&doctorId=&patientId=&status= · GET …/{id} | `opd.view`; date or patientId required; Appointment with patient / doctor briefs, `slotTime`, `room`, `status`, `visitId`, `token` | A06 | W05 |
+| POST /api/v1/opd/appointments | `opd.register`, Idempotency-Key: `{patientId, doctorId, date, slotTime, type NEW/FOLLOW_UP, source COUNTER/PHONE/WEBSITE}`; 409 SLOT_TAKEN (`nextFree` times), DUPLICATE_APPOINTMENT (`appointmentId`), SESSION_FULL, PATIENT_MERGED (`survivor`); 404 SLOT_NOT_FOUND; 422 SLOT_BLOCKED / SLOT_IN_PAST / OUTSIDE_BOOKING_WINDOW / FOLLOW_UP_NOT_ALLOWED / DOCTOR_INACTIVE; 423 PATIENT_BLOCKED | A06 | W05 |
+| PATCH /api/v1/opd/appointments/{id} · POST …/{id}/cancel | reschedule `{date, slotTime}` (same checks) / cancel `{reason}`; only BOOKED, else 409 INVALID_STATUS | A06 | W05 |
+| POST /api/v1/opd/appointments/{id}/check-in | `opd.register`, Idempotency-Key: `{priorityFlags?: PREGNANT/DIVYANG/EMERGENCY…}` → 201 Visit with `token`, `position`, `fee {paise, kind, reason}`; 422 NOT_TODAY; 409 INVALID_STATUS / DUPLICATE_VISIT | A06 | W05 |
+| POST /api/v1/opd/visits/walk-in · GET /opd/visits/{id} | walk-in `{patientId, doctorId, priorityFlags?}` (Idempotency-Key) → Visit + position; 409 APPOINTMENT_EXISTS (`appointmentId`: check in instead), DUPLICATE_VISIT; 422 DOCTOR_ON_LEAVE | A06 | W05 |
+| GET /api/v1/opd/queues/{doctorId}?date= | `opd.queue.view`: `{nowServing[], waiting[] (with position, priority applied), counts}` | A06 | W05 |
+| POST /api/v1/opd/queues/{doctorId}/call-next · POST /opd/visits/{id}/start · …/complete | call: `opd.queue.call` (DOCTOR, NURSE), 409 QUEUE_EMPTY; start / complete: `opd.consult` (DOCTOR), 409 INVALID_STATUS out of order | A06 | W05 |
+| POST /api/v1/opd/day-end | `opd.token.manage`: `{date?}` (default yesterday's token day; today → 422 DAY_NOT_OVER) → counts of NO_SHOW | A06 | D01 (cron) |
+| GET /api/v1/opd/display?doctorIds=a,b | header `X-Display-Token` (no sign-in; 401 DISPLAY_TOKEN_INVALID): per doctor `{doctorName, room, nowServing, next[5]}` tokens only; poll every few seconds | A06 | W05 (TV page) |
+| GET/POST /api/v1/opd/display-devices, POST …/{id}/deactivate | `opd.display.manage` (ADMIN): create returns the device `token` once | A06 | W05 |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -115,12 +130,20 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W04: print layouts are built in the browser (react-to-print + JsBarcode Code 128, UHID only); the API PDF card is not used yet (10-12-2026).
 - W04: patient form selects are native <select> (NativeSelect) for keyboard speed; the top-bar search is hidden on /registration (one search box per screen) (10-12-2026).
 - W04: orval output setting headers: true, so header parameters (Idempotency-Key) become typed hook arguments (10-12-2026).
+- A06: slots worked out on request from schedules + exceptions (no slot table, no nightly job); times stored as minutes after midnight IST (11-12-2026).
+- A06: no double booking = day lock per doctor + date plus partial unique indexes (Prisma `partialIndexes` preview; WHERE text written as Postgres stores it) (11-12-2026).
+- A06: tokens from one counter row per doctor per token day (INSERT … ON CONFLICT … RETURNING inside the check-in transaction); one hospital-wide prefix, label stored on the visit (11-12-2026).
+- A06: queue and TV in Postgres with polling, not Redis / WebSocket; 409 INVALID_STATUS (step) not INVALID_STATE (spec); merged patient → 409 PATIENT_MERGED, deceased / inactive → 423 PATIENT_BLOCKED (11-12-2026).
+- A06: follow-up fee = doctor master's followUpFee within followUpDays after a full-fee visit, once (unique follow_up_of_visit_id) (11-12-2026).
+- A06: new permissions opd.queue.call (DOCTOR, NURSE), opd.consult (DOCTOR), opd.schedule.manage + opd.display.manage (ADMIN); RECEPTIONIST narrowed from opd.* (needs `pnpm db:seed`) (11-12-2026).
+- A06: day end closes only days that are over; no appointment / visit numbers yet (11-12-2026).
+- Details of the A06 choices live in hms-api/docs/decisions.md; spec coverage in hms-api/docs/checklists/M02.md.
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
 | 1 | S00 | BUILD_PLAN.md was generated from the tracker page "HMS Solo Build.html", not the Project doc claude/hms-solo-build-prompts.md. Replace it with the Project doc if they differ. | open |
-| 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | M01 filled in A05 (ae6a4a5); M02..M12 still placeholders (M02 needed for A06) |
+| 2 | S00 | docs/specs/M01..M12 are still placeholders (S00 text says to add all spec text). Needed from A05 (M01) and A06 (M02). | M01 filled in A05 (ae6a4a5), M02 in A06; M03..M12 still placeholders |
 | 3 | A03 | The permission catalog (~110 codes in hms-api/src/modules/auth/catalog.ts) and the default role mapping are a first version written from module names, not from the specs. Review them against M01..M12 when the specs arrive; changes are a seed re-run (upserts). | open |
 | 4 | A04 | GST on hospital services: the demo rate list uses 0 % (healthcare exempt) for clinical services and 18 % for a few non-clinical extras (TV, attendant bed, cosmetic procedures). Confirm the rates and HSN/SAC codes with the client's CA before go-live. | open |
 | 5 | A05 | Spec edge case "no mobile (elderly, poor): mobile may be blank with a reason". A05 requires the mobile. Allow blank + reason (and how does search / SMS behave then)? | open |
@@ -130,6 +153,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 9 | A05 | An age-only registration repeating an existing patient scores 78 (estimated DOB = year match only), so it is a "possible" match and not blocked. Spec-faithful; confirm this is wanted. | open |
 | 10 | W04 | Hindi texts for the patient screens were written by the agent; have a Hindi reader review them (and the earlier screens). | open |
 | 11 | W04 | Spec W1-W5 parts not built yet: merge request to MRD, photo capture, ABHA (A25), pincode auto-fill (no pincode master), emergency registration (W6), quick filters and counter status bar, WhatsApp e-card. Which steps take them? | open |
+| 12 | A06 | Spec BR-10 gives free follow-up days per department; A06 uses each doctor's followUpDays and followUpFee (may be ₹0). Keep per doctor, or add department days? | open |
+| 13 | A06 | M02 parts not in any step yet: schedule approval workflow (BR-03), HR / OT auto-blocks (BR-04), walk-in quota + interleave (BR-05, TC-09), skip / recall / hold / review lanes (BR-08/09), cancel cutoff + refunds (BR-11, with A07), session close (BR-14), teleconsult (BR-15), no-show advance payment (BR-17), doctor-delay SMS (BR-18), manual queue jump (BR-20), referrals, follow-up reminders, appointment / visit numbers. Which steps take them? | open |
+| 14 | A06 | Merged patient booking: spec TC-19 books on the survivor silently; A06 answers 409 PATIENT_MERGED with the survivor so the screen switches. OK? | open |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -163,5 +189,13 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
   Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
 - Jobs run in-process with setImmediate: not safe on serverless; revisit in D01.
+- A06: run `pnpm -C hms-api db:seed` once on dev so RECEPTIONIST / DOCTOR / NURSE get the new OPD permissions
+  (ADMIN has all). The opd migration is already applied to dev. No OPD demo schedules exist yet: add some through
+  the API (or the W05 screens) to try booking.
+- A06 tests: OPD tests write patients straight to patient_patients (registration is covered in patient.test.ts).
+  Neon was slow on 10/11-12-2026: full runs took 37 and 24 min with dropped connections and 11-15 s transactions;
+  the green evidence is the 28 other files in run 2 (223 tests) plus the OPD files alone after the test fixes
+  (37 tests, 3.7 min), same app code.
+- Day-end needs a scheduled caller (D01 cron) with a user or service identity that has opd.token.manage.
 - Pace is still the 40 h/week default; set the real one with `node scripts/plan.mjs config hours <n>`.
 - Reminders R02 (demo contacts) and R03 (the client's paper forms) are still due.

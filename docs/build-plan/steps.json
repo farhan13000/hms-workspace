@@ -275,9 +275,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-10",
+      "doneAt": "2026-12-11"
     },
     {
       "id": "W05",
@@ -1353,6 +1353,20 @@
       "from": "doing",
       "to": "done",
       "note": "M01 screens: 131 Vitest + Playwright patient flow green"
+    },
+    {
+      "at": "2026-12-10T16:31:30.883Z",
+      "id": "A06",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T18:46:19.483Z",
+      "id": "A06",
+      "from": "doing",
+      "to": "done",
+      "note": "M02 OPD API: 236 tests (OPD 37 green after test fixes); hms-api 2a7543a..777c21c"
     }
   ]
 }
