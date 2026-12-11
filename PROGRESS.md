@@ -214,10 +214,10 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - Day-end needs a scheduled caller (D01 cron) with a user or service identity that has opd.token.manage.
 - Pace is still the 40 h/week default; set the real one with `node scripts/plan.mjs config hours <n>`.
 - Reminders R02 (demo contacts) and R03 (the client's paper forms) are still due.
-- W05 open acceptance point: "display readable from 5 metres on a 32-inch TV" is not verified. Now-serving tokens are
-  72 px (text-7xl), the next tokens 30 px: on a 1080p 32-inch TV that is about 2 cm and under 1 cm tall, likely too
-  small for 5 m. Next session: make the TV sizes grow with the screen (e.g. now-serving ~20 vh with 1-4 doctors), then
-  the developer checks on a real TV at 5 m. "Check-in to printed token under 30 s": the e2e shows the slip with Print
+- W05 open acceptance point: "display readable from 5 metres on a 32-inch TV". Since hms-web dd1d66f the TV sizes
+  follow the screen (1, 2, 2×2, 3×2, 3×3, 4×3 cards): on a 1080p 32-inch TV the now-serving token is about 10 cm tall
+  for 1 doctor, 5 cm for 4, 3.5 cm for 12; the next tokens about a third of that. Checked in 1920×1080 screenshots only;
+  the developer still checks on a real TV at 5 m, then W05 can be marked done. "Check-in to printed token under 30 s": the e2e shows the slip with Print
   focused within 5 s of the check-in click; the browser print dialog itself was not timed.
 - W05 e2e (`e2e/opd.spec.ts`) leaves on dev per run: one "Etoe…" patient, one appointment + visit, one TV display
   ("E2E TV …"); the all-day session (00:00-23:55, 5 min) for the first doctor on that weekday is reused. Four runs so far.
