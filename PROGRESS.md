@@ -4,14 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: W05 (M02 OPD screens + TV display, hms-web), doing since 11-12-2026. Screens, tests and the Playwright
-  flow are built and green (hms-web ec25197..12f45b6); still open: the TV readability acceptance check (see notes).
-- Next ready: A07 once W05 is done.
+- Current step: none (W05 done 11-12-2026, one check deferred: open question #17)
+- Next ready: A07 (needs docs/specs/M08.md spec text).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 11-12-2026 | W05 | hms-web | M02 OPD screens (143 Vitest tests, Playwright OPD flow on dev): /opd front desk (patient picker, doctor + date strip + slot grid, F4 book with Idempotency-Key, SLOT_TAKEN shows next free times, day list with F6 check-in / reschedule / cancel with reason, walk-in, priority flags, 80 mm token slip); /opd/board (column per doctor, 10 s); /opd/desk (my-doctor or picker, F9 call next, start / complete / no-show, 5 s); /display TV outside sign-in (set-up link saved on the TV, English + Hindi, tokens only, 5 s polling, sizes follow the screen and doctor count); /opd/schedules and /opd/displays admin; patient Visits tab; Book OPD from registration; en + hi. Deferred: real-TV readability check (#17) | ec25197..dd1d66f |
 | 11-12-2026 | W05 | hms-api | Asked for by W05 ("go W05, add 1–3 in the API first"): POST /opd/visits/{id}/no-show, GET /opd/visits?patientId=, GET /opd/my-doctor (masters doctorForUser), with tests (OPD + openapi 45/45) | 995dc38 |
 | 11-12-2026 | A06 | hms-api | M02 OPD appointments and token queue API (236 tests; OPD 37): opd tables (weekly schedules, leave / extra sessions, appointments, visits, token counters, display devices) with partial unique indexes (Prisma `partialIndexes` preview) and hand-written CHECKs; slot grid worked out on request (FREE / BOOKED / BLOCKED / PAST / FULL); book (Idempotency-Key; 409 SLOT_TAKEN with nextFree, DUPLICATE_APPOINTMENT, SESSION_FULL), reschedule, cancel with reason, check-in and walk-in with gapless tokens per doctor per token day (`T-007`, reset at opd.tokenResetTime); follow-up fee within the doctor's follow-up days, once, reason stored; queue order with late grace, priority credit and a 5-place cap; call next / start / complete (409 INVALID_STATUS); day-end NO_SHOW for past days; TV board with display-device tokens (tokens and rooms only); SMS on book / reschedule / cancel; new permissions and 4 settings; docs/checklists/M02.md | 2a7543a..777c21c |
 | 11-12-2026 | A06 | workspace | docs/specs/M02.md written from the M02 spec artifact | (this commit) |
@@ -171,6 +171,7 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 14 | A06 | Merged patient booking: spec TC-19 books on the survivor silently; A06 answers 409 PATIENT_MERGED with the survivor so the screen switches. OK? | open |
 | 15 | W05 | Reschedule takes no reason (the API's PATCH has none; the audit keeps the old time). The step text says "cancel / reschedule with reason": add a reason to reschedule? | open |
 | 16 | W05 | OPD Hindi texts were written by the agent (with #10). | open |
+| 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -214,10 +215,10 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - Day-end needs a scheduled caller (D01 cron) with a user or service identity that has opd.token.manage.
 - Pace is still the 40 h/week default; set the real one with `node scripts/plan.mjs config hours <n>`.
 - Reminders R02 (demo contacts) and R03 (the client's paper forms) are still due.
-- W05 open acceptance point: "display readable from 5 metres on a 32-inch TV". Since hms-web dd1d66f the TV sizes
+- W05 deferred acceptance point (open question #17): "display readable from 5 metres on a 32-inch TV". Since hms-web dd1d66f the TV sizes
   follow the screen (1, 2, 2×2, 3×2, 3×3, 4×3 cards): on a 1080p 32-inch TV the now-serving token is about 10 cm tall
   for 1 doctor, 5 cm for 4, 3.5 cm for 12; the next tokens about a third of that. Checked in 1920×1080 screenshots only;
-  the developer still checks on a real TV at 5 m, then W05 can be marked done. "Check-in to printed token under 30 s": the e2e shows the slip with Print
+  W05 is marked done; the developer checks on a real TV at 5 m later (if too small, raise the shares in DisplayPage). "Check-in to printed token under 30 s": the e2e shows the slip with Print
   focused within 5 s of the check-in click; the browser print dialog itself was not timed.
 - W05 e2e (`e2e/opd.spec.ts`) leaves on dev per run: one "Etoe…" patient, one appointment + visit, one TV display
   ("E2E TV …"); the all-day session (00:00-23:55, 5 min) for the first doctor on that weekday is reused. Four runs so far.
