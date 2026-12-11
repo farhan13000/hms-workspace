@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A06 done 11-12-2026)
-- Next ready: W05 (M02 OPD screens + token display, hms-web), on the A06 endpoints below.
+- Current step: W05 (M02 OPD screens + TV display, hms-web), doing since 11-12-2026. Screens, tests and the Playwright
+  flow are built and green (hms-web ec25197..12f45b6); still open: the TV readability acceptance check (see notes).
+- Next ready: A07 once W05 is done.
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 11-12-2026 | W05 | hms-api | Asked for by W05 ("go W05, add 1–3 in the API first"): POST /opd/visits/{id}/no-show, GET /opd/visits?patientId=, GET /opd/my-doctor (masters doctorForUser), with tests (OPD + openapi 45/45) | 995dc38 |
 | 11-12-2026 | A06 | hms-api | M02 OPD appointments and token queue API (236 tests; OPD 37): opd tables (weekly schedules, leave / extra sessions, appointments, visits, token counters, display devices) with partial unique indexes (Prisma `partialIndexes` preview) and hand-written CHECKs; slot grid worked out on request (FREE / BOOKED / BLOCKED / PAST / FULL); book (Idempotency-Key; 409 SLOT_TAKEN with nextFree, DUPLICATE_APPOINTMENT, SESSION_FULL), reschedule, cancel with reason, check-in and walk-in with gapless tokens per doctor per token day (`T-007`, reset at opd.tokenResetTime); follow-up fee within the doctor's follow-up days, once, reason stored; queue order with late grace, priority credit and a 5-place cap; call next / start / complete (409 INVALID_STATUS); day-end NO_SHOW for past days; TV board with display-device tokens (tokens and rooms only); SMS on book / reschedule / cancel; new permissions and 4 settings; docs/checklists/M02.md | 2a7543a..777c21c |
 | 11-12-2026 | A06 | workspace | docs/specs/M02.md written from the M02 spec artifact | (this commit) |
 | 10-12-2026 | W04 | hms-web | M01 patient screens (131 Vitest tests, Playwright patient flow on dev): /registration search (F3, F2 after a search, pre-fill from the search text), top-bar patient search (↑/↓/Enter, scanner-friendly; hidden on /registration), /registration/new Quick/Full form (age ↔ DOB with 1 July estimate, guardian under 18, Enter saves, Esc cancels, live possible-matches panel), duplicate dialog with side-by-side compare ("Use this patient" / "Create anyway" with reason, same Idempotency-Key), success screen with UHID and print, /patients/:id profile (PatientBanner, Details edit with locked sensitive fields or ReasonDialog, VERSION_CONFLICT reload, alerts, empty Visits/Bills, merged → survivor redirect), /patients/merge (admin), print layouts 80 mm card / wristband / A5 with Code 128 barcode; react-to-print + JsBarcode added; orval generates header parameters; en + hi | 49005ca..6d2ec6b |
@@ -67,6 +69,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | POST /api/v1/opd/day-end | `opd.token.manage`: `{date?}` (default yesterday's token day; today → 422 DAY_NOT_OVER) → counts of NO_SHOW | A06 | D01 (cron) |
 | GET /api/v1/opd/display?doctorIds=a,b | header `X-Display-Token` (no sign-in; 401 DISPLAY_TOKEN_INVALID): per doctor `{doctorName, room, nowServing, next[5]}` tokens only; poll every few seconds | A06 | W05 (TV page) |
 | GET/POST /api/v1/opd/display-devices, POST …/{id}/deactivate | `opd.display.manage` (ADMIN): create returns the device `token` once | A06 | W05 |
+| POST /api/v1/opd/visits/{id}/no-show | `opd.queue.call`: WAITING / CALLED → NO_SHOW (its appointment too); else 409 INVALID_STATUS | W05 (995dc38) | W05 |
+| GET /api/v1/opd/visits?patientId=&limit= | `opd.view`: a patient's visits, newest first (limit 1-200, default 50) | W05 (995dc38) | W05 (Visits tab) |
+| GET /api/v1/opd/my-doctor | any signed-in user: the doctor linked to this login, 404 NOT_A_DOCTOR | W05 (995dc38) | W05 (doctor desk) |
 | GET /api/v1/openapi.json | OpenAPI 3.0.3 spec (server `/api/v1`, paths relative); source for `pnpm -C hms-web api:gen` | A02 | all (orval) |
 | GET /api/v1/files/{key}?expires&sig | download a stored file through a signed, expiring link handed out by the API (not in openapi.json) | A02 | later (reports, PDFs) |
 | GET /api/v1/health | liveness + database check: `{status:"ok", time, db:"ok"}`, 503 `{status:"error", db:"down"}` if Neon is unreachable | A01 | W01 (API status badge on the placeholder page) |
@@ -138,6 +143,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A06: new permissions opd.queue.call (DOCTOR, NURSE), opd.consult (DOCTOR), opd.schedule.manage + opd.display.manage (ADMIN); RECEPTIONIST narrowed from opd.* (needs `pnpm db:seed`) (11-12-2026).
 - A06: day end closes only days that are over; no appointment / visit numbers yet (11-12-2026).
 - Details of the A06 choices live in hms-api/docs/decisions.md; spec coverage in hms-api/docs/checklists/M02.md.
+- W05: TV display set up from a one-time link (#token=…&doctors=…) made in Admin → TV displays, saved in the TV's
+  localStorage (a display-only device token, not a user token); /display sits outside AuthGate and /opd/display skips
+  the refresh interceptor; a 401 sends the TV back to set-up (11-12-2026).
+- W05: "register inline" = the patient picker links to /registration/new?q=… and the success screen's "Book OPD" returns
+  to /opd?patientId=…; no second registration form inside OPD (11-12-2026).
+- W05: no-show only on the doctor desk (after a call); the board makes one queue call per doctor (10 s), the desk 5 s,
+  the TV 5 s; F4 book, F6 check-in / walk-in, F9 call next (11-12-2026).
+- W05: the Visits tab needs opd.view (others see a short note instead of an error) (11-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -156,6 +169,8 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 12 | A06 | Spec BR-10 gives free follow-up days per department; A06 uses each doctor's followUpDays and followUpFee (may be ₹0). Keep per doctor, or add department days? | open |
 | 13 | A06 | M02 parts not in any step yet: schedule approval workflow (BR-03), HR / OT auto-blocks (BR-04), walk-in quota + interleave (BR-05, TC-09), skip / recall / hold / review lanes (BR-08/09), cancel cutoff + refunds (BR-11, with A07), session close (BR-14), teleconsult (BR-15), no-show advance payment (BR-17), doctor-delay SMS (BR-18), manual queue jump (BR-20), referrals, follow-up reminders, appointment / visit numbers. Which steps take them? | open |
 | 14 | A06 | Merged patient booking: spec TC-19 books on the survivor silently; A06 answers 409 PATIENT_MERGED with the survivor so the screen switches. OK? | open |
+| 15 | W05 | Reschedule takes no reason (the API's PATCH has none; the audit keeps the old time). The step text says "cancel / reschedule with reason": add a reason to reschedule? | open |
+| 16 | W05 | OPD Hindi texts were written by the agent (with #10). | open |
 
 ## Notes for the next session
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
@@ -199,3 +214,15 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - Day-end needs a scheduled caller (D01 cron) with a user or service identity that has opd.token.manage.
 - Pace is still the 40 h/week default; set the real one with `node scripts/plan.mjs config hours <n>`.
 - Reminders R02 (demo contacts) and R03 (the client's paper forms) are still due.
+- W05 open acceptance point: "display readable from 5 metres on a 32-inch TV" is not verified. Now-serving tokens are
+  72 px (text-7xl), the next tokens 30 px: on a 1080p 32-inch TV that is about 2 cm and under 1 cm tall, likely too
+  small for 5 m. Next session: make the TV sizes grow with the screen (e.g. now-serving ~20 vh with 1-4 doctors), then
+  the developer checks on a real TV at 5 m. "Check-in to printed token under 30 s": the e2e shows the slip with Print
+  focused within 5 s of the check-in click; the browser print dialog itself was not timed.
+- W05 e2e (`e2e/opd.spec.ts`) leaves on dev per run: one "Etoe…" patient, one appointment + visit, one TV display
+  ("E2E TV …"); the all-day session (00:00-23:55, 5 min) for the first doctor on that weekday is reused. Four runs so far.
+  One early run failed at booking with no message; the test now prints the booking error if it happens again.
+- 11-12-2026: the dev admin password was reset to ADMIN_PASSWORD in hms-api/.env (lock cleared, sessions revoked) at the
+  developer's request; the .env value and the database agree again.
+- hms-web `pnpm test`: with the dev servers running, 5-6 older tests sometimes hit the 5 s timeout in the parallel run
+  (they pass alone and with `--maxWorkers=3`); the close-out run was 142/142. Cap the workers if it keeps happening.

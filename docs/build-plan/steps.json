@@ -292,8 +292,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-11",
       "doneAt": null
     },
     {
@@ -1367,6 +1367,13 @@
       "from": "doing",
       "to": "done",
       "note": "M02 OPD API: 236 tests (OPD 37 green after test fixes); hms-api 2a7543a..777c21c"
+    },
+    {
+      "at": "2026-12-11T03:43:42.769Z",
+      "id": "W05",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
     }
   ]
 }
