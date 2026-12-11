@@ -324,8 +324,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-11",
       "doneAt": null
     },
     {
@@ -1381,6 +1381,13 @@
       "from": "doing",
       "to": "done",
       "note": "Done with one check deferred: TV readability from 5 m on a 32-inch TV not yet verified on a real TV (sizes follow the screen since hms-web dd1d66f; screenshots only). Check later."
+    },
+    {
+      "at": "2026-12-11T15:23:22.245Z",
+      "id": "A07",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
     }
   ]
 }
