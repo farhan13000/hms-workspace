@@ -324,9 +324,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-11",
-      "doneAt": null
+      "doneAt": "2026-12-13"
     },
     {
       "id": "W06",
@@ -1388,6 +1388,13 @@
       "from": "todo",
       "to": "doing",
       "note": "started"
+    },
+    {
+      "at": "2026-12-13T04:57:01.395Z",
+      "id": "A07",
+      "from": "doing",
+      "to": "done",
+      "note": "OP billing API: 271 tests green (13-12-2026); Hindi PDF verified by rendering a sample bill; open questions 18-24"
     }
   ]
 }

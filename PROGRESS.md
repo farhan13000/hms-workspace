@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W05 done 11-12-2026, one check deferred: open question #17)
-- Next ready: A07 (needs docs/specs/M08.md spec text).
+- Current step: none (A07 done 13-12-2026)
+- Next ready: W06 (M08 OP billing screens on the A07 endpoints below).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 13-12-2026 | A07 | hms-api | M08 OP billing API (271 tests; billing 18 + rules 12): billing tables (charges, invoices, lines, discount requests, cashier shifts, payments, refunds, credit notes) with hand-written CHECKs and a trigger that freezes the lines of a non-draft bill; `addCharge` (unique source + reference; OPD check-in / walk-in add the consultation fee in the same transaction); draft bills from open charges and rate-list services, add / remove lines; discount within the role limit (`billing.discountLimitBp`) or a pending request decided by another user (`billing.discount.approve`); finalize with gapless `OP/26-27/0000001`; payments with Idempotency-Key, open shift, partial, 422 PAYMENT_EXCEEDS_DUE, 422 CASH_LIMIT_269ST (per bill and per patient per day); two-person refunds paid out from a shift (`RF/…`); cancel (final bill only when fully refunded → credit note `CN/…`, charges reopen); cashier shifts with expected vs counted per mode, a difference needs a reason and approval (`billing.shift.approve`); bill (A4) and receipt (A4 / A5 / 80 mm) PDFs with Noto Sans + Noto Sans Devanagari (Hindi names, ₹; patient card too); short-year numbering option; CASH payer type in the seed; docs/checklists/M08.md | 7cbfe5c..fb65880 |
+| 13-12-2026 | A07 | workspace | docs/specs/M08.md written from the M08 spec artifact | d89dc08 |
 | 11-12-2026 | W05 | hms-web | M02 OPD screens (143 Vitest tests, Playwright OPD flow on dev): /opd front desk (patient picker, doctor + date strip + slot grid, F4 book with Idempotency-Key, SLOT_TAKEN shows next free times, day list with F6 check-in / reschedule / cancel with reason, walk-in, priority flags, 80 mm token slip); /opd/board (column per doctor, 10 s); /opd/desk (my-doctor or picker, F9 call next, start / complete / no-show, 5 s); /display TV outside sign-in (set-up link saved on the TV, English + Hindi, tokens only, 5 s polling, sizes follow the screen and doctor count); /opd/schedules and /opd/displays admin; patient Visits tab; Book OPD from registration; en + hi. Deferred: real-TV readability check (#17) | ec25197..dd1d66f |
 | 11-12-2026 | W05 | hms-api | Asked for by W05 ("go W05, add 1–3 in the API first"): POST /opd/visits/{id}/no-show, GET /opd/visits?patientId=, GET /opd/my-doctor (masters doctorForUser), with tests (OPD + openapi 45/45) | 995dc38 |
 | 11-12-2026 | A06 | hms-api | M02 OPD appointments and token queue API (236 tests; OPD 37): opd tables (weekly schedules, leave / extra sessions, appointments, visits, token counters, display devices) with partial unique indexes (Prisma `partialIndexes` preview) and hand-written CHECKs; slot grid worked out on request (FREE / BOOKED / BLOCKED / PAST / FULL); book (Idempotency-Key; 409 SLOT_TAKEN with nextFree, DUPLICATE_APPOINTMENT, SESSION_FULL), reschedule, cancel with reason, check-in and walk-in with gapless tokens per doctor per token day (`T-007`, reset at opd.tokenResetTime); follow-up fee within the doctor's follow-up days, once, reason stored; queue order with late grace, priority credit and a 5-place cap; call next / start / complete (409 INVALID_STATUS); day-end NO_SHOW for past days; TV board with display-device tokens (tokens and rooms only); SMS on book / reschedule / cancel; new permissions and 4 settings; docs/checklists/M02.md | 2a7543a..777c21c |
@@ -67,6 +69,20 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/opd/queues/{doctorId}?date= | `opd.queue.view`: `{nowServing[], waiting[] (with position, priority applied), counts}` | A06 | W05 |
 | POST /api/v1/opd/queues/{doctorId}/call-next · POST /opd/visits/{id}/start · …/complete | call: `opd.queue.call` (DOCTOR, NURSE), 409 QUEUE_EMPTY; start / complete: `opd.consult` (DOCTOR), 409 INVALID_STATUS out of order | A06 | W05 |
 | POST /api/v1/opd/day-end | `opd.token.manage`: `{date?}` (default yesterday's token day; today → 422 DAY_NOT_OVER) → counts of NO_SHOW | A06 | D01 (cron) |
+| GET /api/v1/billing/charges?patientId=&status= | `billing.view`: a patient's charges (default OPEN, waiting to be billed); OPD consultation fees appear here after check-in / walk-in | A07 | W06 |
+| POST /api/v1/billing/invoices | `billing.create`, Idempotency-Key: draft bill `{patientId, visitId?, payerTypeId? (default CASH), chargeIds[], services[{serviceId, qty}]}`; 409 CHARGE_NOT_OPEN, 422 SERVICE_NOT_FOUND / SERVICE_INACTIVE / PAYER_TYPE_NOT_FOUND | A07 | W06 |
+| GET /api/v1/billing/invoices?patientId=&status=&limit=, GET …/{id} | `billing.view`: bills (summary) / one bill with lines, totals (`gross, discount, taxable, gst, roundOff, net, paid, refunded, due`), payments (with `refundable`), refunds, pendingDiscount, creditNote | A07 | W06 |
+| POST …/invoices/{id}/lines, DELETE …/lines/{lineId} | `billing.create`, draft only (409 INVOICE_FINAL, DISCOUNT_PENDING): add `{chargeId}` or `{serviceId, qty}`, remove (a charge reopens); any line change removes the discount | A07 | W06 |
+| POST …/invoices/{id}/discount | `billing.create`: `{amount, reason, note?, requestApproval?}`; within the limit 200; above: 403 APPROVAL_LIMIT (`basisPoints`, `limitBasisPoints`) or 202 with `pendingDiscount`; 0 removes; 422 DISCOUNT_EXCEEDS_TOTAL | A07 | W06 |
+| GET /api/v1/billing/discount-requests, POST …/{id}/decide | `billing.discount.approve`: pending list; `{approve, note?}`; 403 SAME_USER / APPROVAL_LIMIT, 409 ALREADY_DECIDED | A07 | W06 |
+| POST …/invoices/{id}/finalize | `billing.create`: number `OP/26-27/0000001`, frozen; 409 DISCOUNT_PENDING, 422 EMPTY_BILL | A07 | W06 |
+| POST …/invoices/{id}/cancel | `billing.cancel`: `{reason}`; final bill → credit note; 409 UNREFUNDED_PAYMENTS, REFUND_IN_PROGRESS, INVALID_STATUS | A07 | W06 |
+| GET …/invoices/{id}/pdf | `billing.view`: A4 bill PDF (final / cancelled; draft 409 INVOICE_NOT_FINAL) | A07 | W06 |
+| POST /api/v1/billing/payments | `billing.collect`, Idempotency-Key, open shift (409 SHIFT_NOT_OPEN): `{invoiceId, mode CASH/UPI/CARD/CHEQUE, amount, reference (non-cash)}` → receipt `RC/…`; 409 INVOICE_NOT_FINAL, 422 PAYMENT_EXCEEDS_DUE, CASH_LIMIT_269ST | A07 | W06 |
+| GET /api/v1/billing/payments/{id}/receipt | `billing.view`: receipt PDF on `billing.receiptPaperSize` | A07 | W06 |
+| POST /api/v1/billing/refunds, GET /billing/refunds, POST …/{id}/decide, POST …/{id}/pay | ask `{paymentId, amount, reason}` (`billing.refund`, Idempotency-Key; 422 REFUND_EXCEEDS_PAID) → decide by another user (`billing.refund`; 403 SAME_USER) → pay out (`billing.collect`, open shift, Idempotency-Key, `reference` for non-cash; number `RF/…`) | A07 | W06 |
+| POST /api/v1/billing/shifts, GET …/current, POST …/current/close | `billing.collect`: open `{openingCash}` (409 SHIFT_ALREADY_OPEN); current with live `expected` per mode (or `shift: null`); close `{counted, reason?}` → CLOSED or PENDING_APPROVAL (422 DIFFERENCE_REASON_REQUIRED) | A07 | W06 |
+| GET /api/v1/billing/shifts?status=, POST …/{id}/approve | `billing.shift.approve` (ACCOUNTS): shifts waiting for approval; approve (403 SAME_USER) | A07 | W06 |
 | GET /api/v1/opd/display?doctorIds=a,b | header `X-Display-Token` (no sign-in; 401 DISPLAY_TOKEN_INVALID): per doctor `{doctorName, room, nowServing, next[5]}` tokens only; poll every few seconds | A06 | W05 (TV page) |
 | GET/POST /api/v1/opd/display-devices, POST …/{id}/deactivate | `opd.display.manage` (ADMIN): create returns the device `token` once | A06 | W05 |
 | POST /api/v1/opd/visits/{id}/no-show | `opd.queue.call`: WAITING / CALLED → NO_SHOW (its appointment too); else 409 INVALID_STATUS | W05 (995dc38) | W05 |
@@ -151,6 +167,11 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W05: no-show only on the doctor desk (after a call); the board makes one queue call per doctor (10 s), the desk 5 s,
   the TV 5 s; F4 book, F6 check-in / walk-in, F9 call next (11-12-2026).
 - W05: the Visits tab needs opd.view (others see a short note instead of an error) (11-12-2026).
+- A07: Noto Sans + Noto Sans Devanagari in hms-api/assets/fonts for all PDFs (OFL); D01 must ship assets/ (13-12-2026).
+- A07: billing numbers per spec `OP/26-27/0000001`, `RC/`, `RF/`, `CN/` (short year, 16-character GST limit); UHID unchanged (13-12-2026).
+- A07: refunds need two people (ask, another approves) and are paid out from a cashier shift; master rates are before GST (13-12-2026).
+- A07: discount above the limit → 403 APPROVAL_LIMIT or a request (requestApproval); a line change removes the discount;
+  cash limit per bill and per patient per IST day. Details: hms-api/docs/decisions.md, coverage docs/checklists/M08.md (13-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -171,9 +192,23 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 14 | A06 | Merged patient booking: spec TC-19 books on the survivor silently; A06 answers 409 PATIENT_MERGED with the survivor so the screen switches. OK? | open |
 | 15 | W05 | Reschedule takes no reason (the API's PATCH has none; the audit keeps the old time). The step text says "cancel / reschedule with reason": add a reason to reschedule? | open |
 | 16 | W05 | OPD Hindi texts were written by the agent (with #10). | open |
+| 18 | A07 | Charges of visits that end as no-show stay OPEN (the cashier can leave them unbilled). Cancel them in the OPD day-end job? | open |
+| 19 | A07 | Spec discount matrix (W6: amount and %, billing manager ≤ 5 % / ₹5k, MS ≤ 15 % / ₹50k, CFO above, auto-routing, rule-based scheme discounts without approval) vs A07's one % limit per role (`billing.discountLimitBp`) and any approver whose limit covers it. Enough for now? | open |
+| 20 | A07 | BR-01: a manual line needs a separate permission + reason. A07 lets anyone with `billing.create` add rate-list services (no free-text lines). Add `billing.charge.manual`? | open |
+| 21 | A07 | Refund limit: spec "paid − billed" (IP deposits); A07 allows up to what is left of each payment, and a partial refund does not change the bill's due (net − paid). OK for OP? | open |
+| 22 | A07 | GST on the bill is split CGST / SGST (same state). Inter-state corporate bills need IGST and the buyer's GSTIN: which step? | open |
+| 23 | A07 | Not built: UPI gateway / card terminal confirmation (PAYMENT_NOT_CONFIRMED, BR-05), payment.received event releasing lab / radiology, WhatsApp receipt, corporate credit bills (CREDIT_LIMIT). Which steps? | open |
+| 24 | A07 | Validation errors are 422 VALIDATION_FAILED (A02 convention); the M08 spec table says 400. Keep 422? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
+- W06 (billing screens): the cashier must open a shift first (`POST /billing/shifts`); every money POST needs an
+  Idempotency-Key made when the form opens; amounts are paise; totals come from the API (never compute them in the web).
+  Dev has the billing tables, new permissions, the CASH payer type and the CN series (`pnpm db:seed` run 11-12-2026).
+- A07 sample bill PDF for the eye check (sample data, nothing written to dev):
+  C:\Users\HP\AppData\Local\Temp\claude\s\844516901794\scratchpad\sample-bill.pdf (scratchpad, may be cleared).
+- A full hms-api test run now takes ~22 min (271 tests). On 13-12-2026 a first run hit Neon connection drops and
+  10 s transaction timeouts; billing writes now read the full bill after commit to keep transactions short.
 - Dev login for the web app: `admin` / ADMIN_PASSWORD from hms-api/.env. Playwright keeps a user `e2e.reception`
   (RECEPTIONIST) on the dev branch; `pnpm -C hms-web e2e` needs E2E_ADMIN_USERNAME / E2E_ADMIN_PASSWORD.
 - New module screens: replace the "coming soon" entry in hms-web src/app/layout/menu.ts (comingSoon false + route),
@@ -199,8 +234,6 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - D01 to-do from G1: give the Neon pool a query / connection time limit (a dropped connection hung a request for
   4 min); Neon dropped connections and slowed the test run to 31 min on 07-12-2026 (usual 7-12 min). Two check runs
   failed on that; the third (same code) was green in 10.7 min.
-- v0.1.0 tags exist locally in hms-api (5aa7c85) and hms-web (cc5060f); they go to GitHub with the next "push"
-  (`git push origin v0.1.0` in each repo).
 - The G1 scratch clone sits in the session scratchpad and can be deleted; it is not part of the workspace.
 - hms-web build: one 941 kB chunk (291 kB gzip) triggers Vite's size warning; add route-level code splitting (React
   Router `lazy`) when module screens arrive. Inter has no Devanagari glyphs, so Hindi uses the system font; consider Noto Sans Devanagari later.
