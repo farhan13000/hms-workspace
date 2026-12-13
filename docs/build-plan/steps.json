@@ -341,9 +341,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-13",
+      "doneAt": "2026-12-13"
     },
     {
       "id": "A08",
@@ -1395,6 +1395,20 @@
       "from": "doing",
       "to": "done",
       "note": "OP billing API: 271 tests green (13-12-2026); Hindi PDF verified by rendering a sample bill; open questions 18-24"
+    },
+    {
+      "at": "2026-12-13T16:09:28.327Z",
+      "id": "W06",
+      "from": "todo",
+      "to": "doing",
+      "note": "started after API gap fill (line discounts, filters, audit, names)"
+    },
+    {
+      "at": "2026-12-13T17:22:04.343Z",
+      "id": "W06",
+      "from": "doing",
+      "to": "done",
+      "note": "counter, bills, refunds, shift, approvals; e2e bill+payment+receipt 15.8 s, double click = one payment"
     }
   ]
 }

@@ -4,13 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A07 done 13-12-2026)
-- Next ready: W06 (M08 OP billing screens on the A07 endpoints below).
+- Current step: none (W06 done 13-12-2026)
+- Next ready: D01 (go online), A08 (M05 store API; needs docs/specs/M05.md), A09 (OPD EMR API).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 13-12-2026 | W06 | hms-web | M08 OP billing screens (152 Vitest tests, Playwright billing flow on dev: bill + payment + receipt 15.8 s, double click = one payment): /billing counter (patient picker, open charges ticked → draft, rate-list service picker, qty edit, line + bill discounts with "send for approval" on 403 APPROVAL_LIMIT, live totals from the API, finalize, split payments with one Idempotency-Key per payment kept for retries, UPI reference / card last 4, receipt and bill printed from the API PDFs, open-shift banner); /billing/bills (date, status, mode, cashier filters in the URL) and /billing/bills/:id (lines, payments, refunds with ask / approve / reject / pay out, credit note, cancel with ReasonDialog, audit trail with names); /billing/shift (open, live expected per mode, close with a cash-count helper, difference needs a reason; approved refunds paid out here); /billing/approvals (discounts, refunds, shift differences); patient Bills tab; en + hi | c2f7402..f0944cb |
 | 13-12-2026 | A07 (W06 handoff) | hms-api | Billing gaps for W06 (billing + users + openapi tests 54/54): line discounts with the bill share (`lineDiscount`, request keeps the split), qty change on rate-list lines (PATCH, 422 LINE_QTY_FIXED), bills list filters from / to / mode / cashierId, GET /billing/cashiers, GET /billing/invoices/{id}/audit, GET /users/names; migration billing_line_discounts (applied on dev) | 1df4f88..e801c0b |
 | 13-12-2026 | A07 | hms-api | M08 OP billing API (271 tests; billing 18 + rules 12): billing tables (charges, invoices, lines, discount requests, cashier shifts, payments, refunds, credit notes) with hand-written CHECKs and a trigger that freezes the lines of a non-draft bill; `addCharge` (unique source + reference; OPD check-in / walk-in add the consultation fee in the same transaction); draft bills from open charges and rate-list services, add / remove lines; discount within the role limit (`billing.discountLimitBp`) or a pending request decided by another user (`billing.discount.approve`); finalize with gapless `OP/26-27/0000001`; payments with Idempotency-Key, open shift, partial, 422 PAYMENT_EXCEEDS_DUE, 422 CASH_LIMIT_269ST (per bill and per patient per day); two-person refunds paid out from a shift (`RF/…`); cancel (final bill only when fully refunded → credit note `CN/…`, charges reopen); cashier shifts with expected vs counted per mode, a difference needs a reason and approval (`billing.shift.approve`); bill (A4) and receipt (A4 / A5 / 80 mm) PDFs with Noto Sans + Noto Sans Devanagari (Hindi names, ₹; patient card too); short-year numbering option; CASH payer type in the seed; docs/checklists/M08.md | 7cbfe5c..fb65880 |
 | 13-12-2026 | A07 | workspace | docs/specs/M08.md written from the M08 spec artifact | d89dc08 |
@@ -70,23 +71,23 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | GET /api/v1/opd/queues/{doctorId}?date= | `opd.queue.view`: `{nowServing[], waiting[] (with position, priority applied), counts}` | A06 | W05 |
 | POST /api/v1/opd/queues/{doctorId}/call-next · POST /opd/visits/{id}/start · …/complete | call: `opd.queue.call` (DOCTOR, NURSE), 409 QUEUE_EMPTY; start / complete: `opd.consult` (DOCTOR), 409 INVALID_STATUS out of order | A06 | W05 |
 | POST /api/v1/opd/day-end | `opd.token.manage`: `{date?}` (default yesterday's token day; today → 422 DAY_NOT_OVER) → counts of NO_SHOW | A06 | D01 (cron) |
-| GET /api/v1/billing/charges?patientId=&status= | `billing.view`: a patient's charges (default OPEN, waiting to be billed); OPD consultation fees appear here after check-in / walk-in | A07 | W06 |
-| POST /api/v1/billing/invoices | `billing.create`, Idempotency-Key: draft bill `{patientId, visitId?, payerTypeId? (default CASH), chargeIds[], services[{serviceId, qty}]}`; 409 CHARGE_NOT_OPEN, 422 SERVICE_NOT_FOUND / SERVICE_INACTIVE / PAYER_TYPE_NOT_FOUND | A07 | W06 |
-| GET /api/v1/billing/invoices?patientId=&status=&from=&to=&mode=&cashierId=&limit=, GET …/{id} | `billing.view`: bills (summary; `from`/`to` IST dates, from ≤ to; `mode` = a confirmed payment in that mode; `cashierId` = made the bill or took a payment) / one bill with lines (each with `lineDiscount` and `discount` = line + bill share), totals (`gross, discount, taxable, gst, roundOff, net, paid, refunded, due`), payments (with `refundable`), refunds, pendingDiscount, creditNote | A07 | W06 |
-| POST …/invoices/{id}/lines, DELETE …/lines/{lineId}, PATCH …/lines/{lineId} | `billing.create`, draft only (409 INVOICE_FINAL, DISCOUNT_PENDING): add `{chargeId}` or `{serviceId, qty}`, remove (a charge reopens), change qty `{qty}` of a rate-list line (422 LINE_QTY_FIXED for charge lines, 404 LINE_NOT_FOUND); any line change removes the discount | A07 (PATCH 13-12-2026) | W06 |
-| POST …/invoices/{id}/discount | `billing.create`: `{amount (bill share), lines?[{lineId, amount}], reason, note?, requestApproval?}`; the limit counts line + bill together; within it 200; above: 403 APPROVAL_LIMIT (`basisPoints`, `limitBasisPoints`) or 202 with `pendingDiscount`; all 0 removes; 422 DISCOUNT_EXCEEDS_TOTAL, DISCOUNT_EXCEEDS_LINE, LINE_NOT_FOUND | A07 (lines 13-12-2026) | W06 |
-| GET /api/v1/billing/discount-requests, POST …/{id}/decide | `billing.discount.approve`: pending list (`amount` = total, `billAmount`, `lines[{lineId, amount}]`); `{approve, note?}`; 403 SAME_USER / APPROVAL_LIMIT, 409 ALREADY_DECIDED | A07 | W06 |
-| POST …/invoices/{id}/finalize | `billing.create`: number `OP/26-27/0000001`, frozen; 409 DISCOUNT_PENDING, 422 EMPTY_BILL | A07 | W06 |
-| POST …/invoices/{id}/cancel | `billing.cancel`: `{reason}`; final bill → credit note; 409 UNREFUNDED_PAYMENTS, REFUND_IN_PROGRESS, INVALID_STATUS | A07 | W06 |
-| GET …/invoices/{id}/pdf | `billing.view`: A4 bill PDF (final / cancelled; draft 409 INVOICE_NOT_FINAL) | A07 | W06 |
-| POST /api/v1/billing/payments | `billing.collect`, Idempotency-Key, open shift (409 SHIFT_NOT_OPEN): `{invoiceId, mode CASH/UPI/CARD/CHEQUE, amount, reference (non-cash)}` → receipt `RC/…`; 409 INVOICE_NOT_FINAL, 422 PAYMENT_EXCEEDS_DUE, CASH_LIMIT_269ST | A07 | W06 |
-| GET /api/v1/billing/payments/{id}/receipt | `billing.view`: receipt PDF on `billing.receiptPaperSize` | A07 | W06 |
-| POST /api/v1/billing/refunds, GET /billing/refunds, POST …/{id}/decide, POST …/{id}/pay | ask `{paymentId, amount, reason}` (`billing.refund`, Idempotency-Key; 422 REFUND_EXCEEDS_PAID) → decide by another user (`billing.refund`; 403 SAME_USER) → pay out (`billing.collect`, open shift, Idempotency-Key, `reference` for non-cash; number `RF/…`) | A07 | W06 |
-| POST /api/v1/billing/shifts, GET …/current, POST …/current/close | `billing.collect`: open `{openingCash}` (409 SHIFT_ALREADY_OPEN); current with live `expected` per mode (or `shift: null`); close `{counted, reason?}` → CLOSED or PENDING_APPROVAL (422 DIFFERENCE_REASON_REQUIRED) | A07 | W06 |
-| GET /api/v1/billing/invoices/{id}/audit | `billing.view`: `{items[{id, at, action, entity, entityId, actor{id,name}\|null, note}]}` for the bill, its charges, discount requests, payments and refunds, oldest first | 13-12-2026 (W06 handoff) | W06 |
-| GET /api/v1/billing/cashiers | `billing.view`: `{items[{id, name}]}` users who have had a cashier shift (the bills list filter) | 13-12-2026 (W06 handoff) | W06 |
-| GET /api/v1/users/names?ids=a,b | any signed-in user: `{items[{id, name}]}` for 1–100 user ids (unknown ids left out); "received by", "approved by" | 13-12-2026 (W06 handoff) | W06 |
-| GET /api/v1/billing/shifts?status=, POST …/{id}/approve | `billing.shift.approve` (ACCOUNTS): shifts waiting for approval; approve (403 SAME_USER) | A07 | W06 |
+| GET /api/v1/billing/charges?patientId=&status= | `billing.view`: a patient's charges (default OPEN, waiting to be billed); OPD consultation fees appear here after check-in / walk-in | A07 | W06 (used) |
+| POST /api/v1/billing/invoices | `billing.create`, Idempotency-Key: draft bill `{patientId, visitId?, payerTypeId? (default CASH), chargeIds[], services[{serviceId, qty}]}`; 409 CHARGE_NOT_OPEN, 422 SERVICE_NOT_FOUND / SERVICE_INACTIVE / PAYER_TYPE_NOT_FOUND | A07 | W06 (used) |
+| GET /api/v1/billing/invoices?patientId=&status=&from=&to=&mode=&cashierId=&limit=, GET …/{id} | `billing.view`: bills (summary; `from`/`to` IST dates, from ≤ to; `mode` = a confirmed payment in that mode; `cashierId` = made the bill or took a payment) / one bill with lines (each with `lineDiscount` and `discount` = line + bill share), totals (`gross, discount, taxable, gst, roundOff, net, paid, refunded, due`), payments (with `refundable`), refunds, pendingDiscount, creditNote | A07 | W06 (used) |
+| POST …/invoices/{id}/lines, DELETE …/lines/{lineId}, PATCH …/lines/{lineId} | `billing.create`, draft only (409 INVOICE_FINAL, DISCOUNT_PENDING): add `{chargeId}` or `{serviceId, qty}`, remove (a charge reopens), change qty `{qty}` of a rate-list line (422 LINE_QTY_FIXED for charge lines, 404 LINE_NOT_FOUND); any line change removes the discount | A07 (PATCH 13-12-2026) | W06 (used) |
+| POST …/invoices/{id}/discount | `billing.create`: `{amount (bill share), lines?[{lineId, amount}], reason, note?, requestApproval?}`; the limit counts line + bill together; within it 200; above: 403 APPROVAL_LIMIT (`basisPoints`, `limitBasisPoints`) or 202 with `pendingDiscount`; all 0 removes; 422 DISCOUNT_EXCEEDS_TOTAL, DISCOUNT_EXCEEDS_LINE, LINE_NOT_FOUND | A07 (lines 13-12-2026) | W06 (used) |
+| GET /api/v1/billing/discount-requests, POST …/{id}/decide | `billing.discount.approve`: pending list (`amount` = total, `billAmount`, `lines[{lineId, amount}]`); `{approve, note?}`; 403 SAME_USER / APPROVAL_LIMIT, 409 ALREADY_DECIDED | A07 | W06 (used) |
+| POST …/invoices/{id}/finalize | `billing.create`: number `OP/26-27/0000001`, frozen; 409 DISCOUNT_PENDING, 422 EMPTY_BILL | A07 | W06 (used) |
+| POST …/invoices/{id}/cancel | `billing.cancel`: `{reason}`; final bill → credit note; 409 UNREFUNDED_PAYMENTS, REFUND_IN_PROGRESS, INVALID_STATUS | A07 | W06 (used) |
+| GET …/invoices/{id}/pdf | `billing.view`: A4 bill PDF (final / cancelled; draft 409 INVOICE_NOT_FINAL) | A07 | W06 (used) |
+| POST /api/v1/billing/payments | `billing.collect`, Idempotency-Key, open shift (409 SHIFT_NOT_OPEN): `{invoiceId, mode CASH/UPI/CARD/CHEQUE, amount, reference (non-cash)}` → receipt `RC/…`; 409 INVOICE_NOT_FINAL, 422 PAYMENT_EXCEEDS_DUE, CASH_LIMIT_269ST | A07 | W06 (used) |
+| GET /api/v1/billing/payments/{id}/receipt | `billing.view`: receipt PDF on `billing.receiptPaperSize` | A07 | W06 (used) |
+| POST /api/v1/billing/refunds, GET /billing/refunds, POST …/{id}/decide, POST …/{id}/pay | ask `{paymentId, amount, reason}` (`billing.refund`, Idempotency-Key; 422 REFUND_EXCEEDS_PAID) → decide by another user (`billing.refund`; 403 SAME_USER) → pay out (`billing.collect`, open shift, Idempotency-Key, `reference` for non-cash; number `RF/…`) | A07 | W06 (used) |
+| POST /api/v1/billing/shifts, GET …/current, POST …/current/close | `billing.collect`: open `{openingCash}` (409 SHIFT_ALREADY_OPEN); current with live `expected` per mode (or `shift: null`); close `{counted, reason?}` → CLOSED or PENDING_APPROVAL (422 DIFFERENCE_REASON_REQUIRED) | A07 | W06 (used) |
+| GET /api/v1/billing/invoices/{id}/audit | `billing.view`: `{items[{id, at, action, entity, entityId, actor{id,name}\|null, note}]}` for the bill, its charges, discount requests, payments and refunds, oldest first | 13-12-2026 (W06 handoff) | W06 (used) |
+| GET /api/v1/billing/cashiers | `billing.view`: `{items[{id, name}]}` users who have had a cashier shift (the bills list filter) | 13-12-2026 (W06 handoff) | W06 (used) |
+| GET /api/v1/users/names?ids=a,b | any signed-in user: `{items[{id, name}]}` for 1–100 user ids (unknown ids left out); "received by", "approved by" | 13-12-2026 (W06 handoff) | W06 (used) |
+| GET /api/v1/billing/shifts?status=, POST …/{id}/approve | `billing.shift.approve` (ACCOUNTS): shifts waiting for approval; approve (403 SAME_USER) | A07 | W06 (used) |
 | GET /api/v1/opd/display?doctorIds=a,b | header `X-Display-Token` (no sign-in; 401 DISPLAY_TOKEN_INVALID): per doctor `{doctorName, room, nowServing, next[5]}` tokens only; poll every few seconds | A06 | W05 (TV page) |
 | GET/POST /api/v1/opd/display-devices, POST …/{id}/deactivate | `opd.display.manage` (ADMIN): create returns the device `token` once | A06 | W05 |
 | POST /api/v1/opd/visits/{id}/no-show | `opd.queue.call`: WAITING / CALLED → NO_SHOW (its appointment too); else 409 INVALID_STATUS | W05 (995dc38) | W05 |
@@ -177,6 +178,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A07: discount above the limit → 403 APPROVAL_LIMIT or a request (requestApproval); a line change removes the discount;
   cash limit per bill and per patient per IST day. Details: hms-api/docs/decisions.md, coverage docs/checklists/M08.md (13-12-2026).
 
+- W06: bills and receipts print the API's own PDFs (hidden frame + print dialog), not react-to-print layouts, so a
+  reprint is the same document; the receipt paper is the `billing.receiptPaperSize` setting (13-12-2026).
+- W06: a split payment is several payments saved one after another, each with its own Idempotency-Key made when its
+  row appears and kept until saved (a retry or double click cannot pay twice) (13-12-2026).
+- W06: Approvals menu needs `billing.discount.approve`; cashiers pay out approved refunds from the Shift page (13-12-2026).
+
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
@@ -203,6 +210,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 22 | A07 | GST on the bill is split CGST / SGST (same state). Inter-state corporate bills need IGST and the buyer's GSTIN: which step? | open |
 | 23 | A07 | Not built: UPI gateway / card terminal confirmation (PAYMENT_NOT_CONFIRMED, BR-05), payment.received event releasing lab / radiology, WhatsApp receipt, corporate credit bills (CREDIT_LIMIT). Which steps? | open |
 | 24 | A07 | Validation errors are 422 VALIDATION_FAILED (A02 convention); the M08 spec table says 400. Keep 422? | open |
+| 25 | W06 | Printing uses the API PDFs (A4 bill, receipt on the paper setting) instead of react-to-print layouts as hms-web CLAUDE.md says. OK, or build print layouts in the web app too? | open |
+| 26 | W06 | W1 wireframe: the counter only deselects order lines; adding a service needs a separate permission (see #20). W06 lets anyone with `billing.create` add rate-list services, as the step text says. | open |
+| 27 | W06 | Payer choice at the counter (corporate / scheme credit bill) is not on the screen; every OP bill is CASH (the API default). Which step adds it (with #23)? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
@@ -264,3 +274,13 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   developer's request; the .env value and the database agree again.
 - hms-web `pnpm test`: with the dev servers running, 5-6 older tests sometimes hit the 5 s timeout in the parallel run
   (they pass alone and with `--maxWorkers=3`); the close-out run was 142/142. Cap the workers if it keeps happening.
+- W06 e2e (`e2e/billing.spec.ts`) leaves on dev per run: one "Ebil…" patient, one walk-in visit, one bill with one cash
+  payment and one closed admin shift (an open admin shift from an earlier run is closed first). Waits are 15 s because
+  dev answered slowly on 13-12-2026 (sign-in ≈ 6 s).
+- hms-web `pnpm test` on 13-12-2026: the default parallel run had 5-10 older tests time out at 5 s (also without the new
+  billing tests); `vitest run --maxWorkers=2` is 152/152. Cap the workers in vitest config if it keeps happening.
+- hms-web NumberingPage live preview ignores `shortFy` (found at the A07 handoff): small fix, not done yet.
+- hms-api close-out run 13-12-2026 (W06): 278/279 in 21.7 min; the one failure was `collectPayment` in the cashier-shift
+  test hitting Prisma's 10 s interactive-transaction limit (10.4 s) on a slow Neon test branch (same test green in the
+  targeted run that day and in A07's run). Code unchanged by W06. Risk for D01: payment transactions on a slow database;
+  consider fewer round trips inside collectPayment or a higher transaction timeout with a pool time limit.
