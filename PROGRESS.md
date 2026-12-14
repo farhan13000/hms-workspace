@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A08 done 14-12-2026)
-- Next ready: W07 (medical store screens, uses the A08 endpoints below), D01 (go online), A09 (OPD EMR API).
+- Current step: none (W07 done 14-12-2026)
+- Next ready: A09 (OPD EMR API), D01 (go online).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 14-12-2026 | W07 | hms-web | M05 medical store screens (165 Vitest tests; Playwright pharmacy flow on dev: GRN by barcode → stock → 3-item sale scanned and paid in 27.9 s → bill → stock reduced): /stock/items and /stock/suppliers on the shared master page (own manage permission); /stock/grns keyboard grid (Enter cell to cell, scanned barcode looked up exactly, expiry MM/YY, API line errors in their cells), totals from the saved draft checked against the supplier invoice total (± ₹1 round-off) before finalize; /stock tabs (current stock by batch, near expiry 30/60/90 with value, expired, reorder, ledger per item) with adjust / return to supplier / write-off; /pharmacy counter (scan adds or +1, FEFO batch / expiry / MRP and totals from the quote, walk-in or patient, prescriber for Schedule H / H1, price below MRP with pharmacy.discount, dosage per line with Hindi quick words, F2 sells with one Idempotency-Key, payment in the pharmacist's shift, bill printed 80 mm / A5 via react-to-print with the dosage line); /pharmacy/sales (date, status, bill no., day summary) and sale detail (reprint, cancel unpaid, return paid within the window); /pharmacy/h1-register with A4 print; test waits 3 s / 15 s per test; en + hi | 6341447..91232fc |
+| 14-12-2026 | A08 (W07 handoff) | hms-api | Gaps for W07 (pharmacy + openapi tests 23/23): POST /pharmacy/sales/quote (the sale's checks and FEFO batches with the bill totals; writes nothing; needsRx), optional `dosage` per sale line (stored, returned), `invoiceNo` filter on GET /pharmacy/sales; migration pharmacy_dosage (applied on dev) | d85abbb |
 | 14-12-2026 | A08 | hms-api | M05 medical store + stock API (full suite 315/315 in 23.8 min; pharmacy 14, stock 10, new rules 13): stock tables (items, suppliers, main store, batches, balances with CHECK qty >= 0, append-only ledger with balance after, GRNs, purchase returns) and pharmacy tables (sales, sale returns, append-only H1 register); `moveStock` as the only writer (conditional decrement: two sales of the last unit → one 201, one 409); GRN draft → finalize (qty + free, 422 SHORT_EXPIRY / MRP_BELOW_RATE / BATCH_DETAILS_DIFFER, 409 DUPLICATE_SUPPLIER_INVOICE, `GRN/…`); purchase return (`PRT/…`), adjustments, expiry write-off; barcode / code lookup; FEFO; one-step sale (Idempotency-Key; patient or walk-in name + mobile; 422 BATCH_MISMATCH / BATCH_EXPIRED / PRICE_ABOVE_MRP / DISCOUNT_ABOVE_LIMIT / SCHEDULE_RX_REQUIRED / SCHEDULE_X_NOT_SUPPORTED) making a FINAL pharmacy bill `PH/26-27/0000001` with GST worked back out of MRP; cancel unpaid (credit note), return paid within 7 days (RETURN credit note + refund requests); reports (stock by item / batch, near expiry, expired, reorder, ledger, H1 register, daily sales); billing: walk-in bills, tax-inclusive lines, partial credit notes; PHARMACIST gets billing.view / billing.collect / stock.master; docs/checklists/M05.md | 418e1eb..b4c97f2 |
 | 13-12-2026 | A08 | workspace | docs/specs/M05.md written from the M05 spec artifact | e9c67e3 |
 | 13-12-2026 | W06 | hms-web | M08 OP billing screens (152 Vitest tests, Playwright billing flow on dev: bill + payment + receipt 15.8 s, double click = one payment): /billing counter (patient picker, open charges ticked → draft, rate-list service picker, qty edit, line + bill discounts with "send for approval" on 403 APPROVAL_LIMIT, live totals from the API, finalize, split payments with one Idempotency-Key per payment kept for retries, UPI reference / card last 4, receipt and bill printed from the API PDFs, open-shift banner); /billing/bills (date, status, mode, cashier filters in the URL) and /billing/bills/:id (lines, payments, refunds with ask / approve / reject / pay out, credit note, cancel with ReasonDialog, audit trail with names); /billing/shift (open, live expected per mode, close with a cash-count helper, difference needs a reason; approved refunds paid out here); /billing/approvals (discounts, refunds, shift differences); patient Bills tab; en + hi | c2f7402..f0944cb |
@@ -211,6 +213,12 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   sellable = expiry after today + 30 days (pharmacy.minShelfDaysAtSale), separate from the 90-day report flag.
   Details: hms-api/docs/decisions.md, coverage docs/checklists/M05.md (14-12-2026).
 
+- W07: the pharmacy bill prints from the web (react-to-print, 80 mm / A5) from the sale, its invoice totals and the
+  hospital profile, so it can carry the dosage line; the A4 bill PDF stays available from the billing bill page (14-12-2026).
+- W07: the counter asks POST /pharmacy/sales/quote on every cart change (200 ms after typing stops) and never adds up
+  money itself; the GRN totals come from the saved draft; the GRN invoice-total check is client-side (± ₹1) (14-12-2026).
+- W07: scanning is not forced (open question #30): a scan or a search both add the medicine; the API picks FEFO (14-12-2026).
+
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
@@ -242,20 +250,25 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 27 | W06 | Payer choice at the counter (corporate / scheme credit bill) is not on the screen; every OP bill is CASH (the API default). Which step adds it (with #23)? | open |
 | 28 | A08 | M05 parts not in A08: Rx queue / verify / query / substitution (needs the EMR e-Rx, A09 / A13), IP dispensing and ward indents, cart fill, discharge returns, transfers between stores, cold chain, recall, Schedule X / NDPS registers and double sign, reorder → purchase request (M11), labels PDF, counselling. Which steps take them? | open |
 | 29 | A08 | BATCH_MISMATCH is 422 (step text); the M05 error table says 409. Keep 422? | open |
-| 30 | A08 | Spec BR-05 "every pack scanned": A08 checks a scanned or chosen batch but does not force a scan (FEFO picks when none is sent). Force scanning in W07 (or by a setting)? | open |
+| 30 | A08 | Spec BR-05 "every pack scanned": A08 checks a scanned or chosen batch but does not force a scan (FEFO picks when none is sent). Force scanning in W07 (or by a setting)? W07: not forced, and the counter does not send `scannedBatchNo` yet (a product barcode carries no batch); a pack-check scan (batch printed on the pack) needs a decision. | open |
 | 31 | A08 | Selling below MRP: `pharmacy.discount` + at most `pharmacy.maxDiscountBp` (10 %), no approval flow; spec BR-06 wants approval above the limit and category discounts. Enough for now? | open |
 | 32 | A08 | Short-expiry GRN lines (< 180 days, setting) are refused; spec BR-17 / TC-19 allow "approval / reject". Stock adjustments need a reason only; BR-18 wants approval above a value. Add approvals later? | open |
 | 33 | A08 | Returned units marked `restock: false` (damaged) are credited but not put back; no quarantine store yet. Cold-chain return checks (TC-13): later. | open |
 | 34 | A08 | Schedule X sales are refused (422 SCHEDULE_X_NOT_SUPPORTED) until an X / NDPS register exists. OK? | open |
 | 35 | A08 | PHARMACIST got `stock.master` (add / change drugs and suppliers) besides STORE_KEEPER. Right for the client? | open |
+| 36 | W07 | GRN invoice-total check allows a difference under ₹1 (the supplier's round-off). Some suppliers round differently or add freight / cash discount: need extra charges on a GRN? | open |
+| 37 | W07 | Dosage quick words are fixed Hindi text (1-0-1, खाने के बाद …). Spec W2 also wants morning / afternoon / night icons and WhatsApp reminders: later step? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
-- W07 (medical store screens): the pharmacist opens a cashier shift (POST /billing/shifts) before taking payment;
-  a sale needs an Idempotency-Key made when the form opens; show `picks` from /pharmacy/fefo, and send
-  `scannedBatchNo` when a pack is scanned; payment and refunds reuse the W06 billing components. Dev has the A08
-  tables, the main store, the new permission mappings and the PRT series (`pnpm db:seed` run 13-12-2026); there are
-  no items or stock on dev yet: add a supplier, items and one GRN through the API (or the W07 screens).
+- W07 close-out: the billing Playwright flow (W06) failed 3 times on 14-12-2026 at different early steps (receipt wait,
+  "Cannot reach the server" at OPD check-in, registration form not loading) while the dev API was slow (health 1.9 s,
+  one run 15 min); none of those screens changed in W07. Rerun `pnpm -C hms-web e2e e2e/billing.spec.ts` when the
+  machine is quiet; pharmacy, masters and smoke flows passed.
+- W07 Playwright leaves on dev per run: one "E2E Pharma …" supplier, three "E2E Tablet …" items (barcodes 89…),
+  one final GRN, one paid PH sale, one closed shift.
+- hms-web tests now wait 3 s in findBy / waitFor and allow 15 s per test (src/test/setup.ts, vitest.config.ts):
+  full parallel runs were timing out at the 1 s / 5 s defaults.
 - A08 test runs: the targeted run (83 tests, 15 min) hit a Neon connection drop (one test hung 105 s, the next lost
   its connection); the pharmacy file alone passed 14/14 right after. A full run on 13/14-12-2026 was spoiled by
   Windows standby (00:18-08:55: one test "ran" 8.6 h, then every OPD test failed); the rerun on 14-12-2026 passed

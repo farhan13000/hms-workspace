@@ -374,9 +374,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-14",
+      "doneAt": "2026-12-14"
     },
     {
       "id": "A09",
@@ -1423,6 +1423,20 @@
       "from": "doing",
       "to": "done",
       "note": "M05 store + stock API: hms-api 418e1eb..b4c97f2; full suite 315/315"
+    },
+    {
+      "at": "2026-12-14T04:33:16.704Z",
+      "id": "W07",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-14T09:47:35.585Z",
+      "id": "W07",
+      "from": "doing",
+      "to": "done",
+      "note": "M05 screens: masters, GRN grid, stock pages, counter with quote + bill print, sales/returns, H1 register; 3-item scanned sale 27.9 s"
     }
   ]
 }
