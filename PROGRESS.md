@@ -4,8 +4,8 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: W08 (OPD EMR screens), built and checked 14-12-2026; waiting for close-out.
-- Next ready: D01 (go online).
+- Current step: none (W08 done 14-12-2026)
+- Next ready: D01 (go online), then A11 in plan order.
 - Blocked: none
 
 ## Done log (newest first)
@@ -245,6 +245,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   typed since the last save is kept in sessionStorage for that visit (this tab only) and cleared after each save.
   Paper size (A5 / A4) is remembered per user in localStorage (a printer choice, nothing private). Repeat Rx reads the
   past visit's summary (history has no timing / route / instructions) (14-12-2026).
+- W08: the consult screen shows its own patient strip (name, UHID, age / sex, doctor, alerts in red) instead of
+  PatientBanner, which needs the full patient record and `patient.view`; follow-up date and advice sit in the note
+  column, not a separate right column (14-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -296,10 +299,10 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - W08 Playwright (e2e/emr.spec.ts) leaves on dev per run: one patient ("Emre…"), one completed OPD visit with vitals,
   a signed note and a signed prescription (uses an RX number). It needs an OPD session today for the first doctor
   (opd.spec.ts makes one) and may call earlier waiting tokens of today first.
-- A09 closed with emr + openapi + numbering tests 23/23 and lint / typecheck clean; the full hms-api suite was not
-  rerun at close-out (last full run 315/315 at A08). The A09 changes outside emr (DOCTOR permissions, numbering and
-  settings catalogs, lib/pdf `mixed`) are covered only by the targeted run: run the full suite at the next chance. Migration `20261214200000_emr_opd` and `pnpm db:seed`
-  (PRESCRIPTION series, `emr.sign.any`) are applied on dev; restart `pnpm dev` and run `pnpm -C hms-web api:gen` for W08.
+- Full hms-api suite run at W08 close-out (14-12-2026, 77 min): 337/340. The 3 failures were Neon connection drops
+  (numbering "200 concurrent calls": Connection terminated after 37 min; stock reports: 60 s timeout; stock ledger:
+  500 "[object ErrorEvent]"); rerun of numbering.test.ts + stock.test.ts: 17/17 in 5.4 min. The Neon test branch is
+  slow at times: if a full run drags, rerun only the failed files.
 - W07 close-out: the billing Playwright flow (W06) failed 3 times on 14-12-2026 at different early steps (receipt wait,
   "Cannot reach the server" at OPD check-in, registration form not loading) while the dev API was slow (health 1.9 s,
   one run 15 min); none of those screens changed in W07. Rerun `pnpm -C hms-web e2e e2e/billing.spec.ts` when the
