@@ -357,9 +357,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-13",
-      "doneAt": null
+      "doneAt": "2026-12-14"
     },
     {
       "id": "W07",
@@ -1416,6 +1416,13 @@
       "from": "todo",
       "to": "doing",
       "note": "started; M05 spec to be written from the artifact first"
+    },
+    {
+      "at": "2026-12-14T04:03:18.173Z",
+      "id": "A08",
+      "from": "doing",
+      "to": "done",
+      "note": "M05 store + stock API: hms-api 418e1eb..b4c97f2; full suite 315/315"
     }
   ]
 }

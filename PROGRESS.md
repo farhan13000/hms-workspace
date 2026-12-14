@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W06 done 13-12-2026)
-- Next ready: D01 (go online), A08 (M05 store API; needs docs/specs/M05.md), A09 (OPD EMR API).
+- Current step: none (A08 done 14-12-2026)
+- Next ready: W07 (medical store screens, uses the A08 endpoints below), D01 (go online), A09 (OPD EMR API).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 14-12-2026 | A08 | hms-api | M05 medical store + stock API (full suite 315/315 in 23.8 min; pharmacy 14, stock 10, new rules 13): stock tables (items, suppliers, main store, batches, balances with CHECK qty >= 0, append-only ledger with balance after, GRNs, purchase returns) and pharmacy tables (sales, sale returns, append-only H1 register); `moveStock` as the only writer (conditional decrement: two sales of the last unit → one 201, one 409); GRN draft → finalize (qty + free, 422 SHORT_EXPIRY / MRP_BELOW_RATE / BATCH_DETAILS_DIFFER, 409 DUPLICATE_SUPPLIER_INVOICE, `GRN/…`); purchase return (`PRT/…`), adjustments, expiry write-off; barcode / code lookup; FEFO; one-step sale (Idempotency-Key; patient or walk-in name + mobile; 422 BATCH_MISMATCH / BATCH_EXPIRED / PRICE_ABOVE_MRP / DISCOUNT_ABOVE_LIMIT / SCHEDULE_RX_REQUIRED / SCHEDULE_X_NOT_SUPPORTED) making a FINAL pharmacy bill `PH/26-27/0000001` with GST worked back out of MRP; cancel unpaid (credit note), return paid within 7 days (RETURN credit note + refund requests); reports (stock by item / batch, near expiry, expired, reorder, ledger, H1 register, daily sales); billing: walk-in bills, tax-inclusive lines, partial credit notes; PHARMACIST gets billing.view / billing.collect / stock.master; docs/checklists/M05.md | 418e1eb..b4c97f2 |
+| 13-12-2026 | A08 | workspace | docs/specs/M05.md written from the M05 spec artifact | e9c67e3 |
 | 13-12-2026 | W06 | hms-web | M08 OP billing screens (152 Vitest tests, Playwright billing flow on dev: bill + payment + receipt 15.8 s, double click = one payment): /billing counter (patient picker, open charges ticked → draft, rate-list service picker, qty edit, line + bill discounts with "send for approval" on 403 APPROVAL_LIMIT, live totals from the API, finalize, split payments with one Idempotency-Key per payment kept for retries, UPI reference / card last 4, receipt and bill printed from the API PDFs, open-shift banner); /billing/bills (date, status, mode, cashier filters in the URL) and /billing/bills/:id (lines, payments, refunds with ask / approve / reject / pay out, credit note, cancel with ReasonDialog, audit trail with names); /billing/shift (open, live expected per mode, close with a cash-count helper, difference needs a reason; approved refunds paid out here); /billing/approvals (discounts, refunds, shift differences); patient Bills tab; en + hi | c2f7402..f0944cb |
 | 13-12-2026 | A07 (W06 handoff) | hms-api | Billing gaps for W06 (billing + users + openapi tests 54/54): line discounts with the bill share (`lineDiscount`, request keeps the split), qty change on rate-list lines (PATCH, 422 LINE_QTY_FIXED), bills list filters from / to / mode / cashierId, GET /billing/cashiers, GET /billing/invoices/{id}/audit, GET /users/names; migration billing_line_discounts (applied on dev) | 1df4f88..e801c0b |
 | 13-12-2026 | A07 | hms-api | M08 OP billing API (271 tests; billing 18 + rules 12): billing tables (charges, invoices, lines, discount requests, cashier shifts, payments, refunds, credit notes) with hand-written CHECKs and a trigger that freezes the lines of a non-draft bill; `addCharge` (unique source + reference; OPD check-in / walk-in add the consultation fee in the same transaction); draft bills from open charges and rate-list services, add / remove lines; discount within the role limit (`billing.discountLimitBp`) or a pending request decided by another user (`billing.discount.approve`); finalize with gapless `OP/26-27/0000001`; payments with Idempotency-Key, open shift, partial, 422 PAYMENT_EXCEEDS_DUE, 422 CASH_LIMIT_269ST (per bill and per patient per day); two-person refunds paid out from a shift (`RF/…`); cancel (final bill only when fully refunded → credit note `CN/…`, charges reopen); cashier shifts with expected vs counted per mode, a difference needs a reason and approval (`billing.shift.approve`); bill (A4) and receipt (A4 / A5 / 80 mm) PDFs with Noto Sans + Noto Sans Devanagari (Hindi names, ₹; patient card too); short-year numbering option; CASH payer type in the seed; docs/checklists/M08.md | 7cbfe5c..fb65880 |
@@ -40,6 +42,20 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 ## API ready for web (endpoints finished, tested and in openapi.json)
 | Endpoint | Purpose | Since step | Used by web step |
 |----------|---------|------------|------------------|
+| GET/POST /api/v1/stock/items, GET/PATCH …/{id} | list `stock.view` (search code / name / generic / barcode, `active`, paging); create / change `stock.master` (code, name, genericName, form, strength, manufacturer, schedule NONE/H/H1/X, hsn, gstRateBp (default 1200), packSize, unit, barcode, reorderLevel; PATCH `isActive`); 409 CODE_EXISTS / BARCODE_EXISTS. Quantities are units (tablet, bottle); MRP and rates per unit | A08 | W07 |
+| GET /api/v1/stock/items/lookup?code= | `stock.view`: scanned barcode or item code → `{item, available}` (sellable units in the main store); 404 ITEM_NOT_FOUND | A08 | W07 |
+| GET/POST /api/v1/stock/suppliers, PATCH …/{id} | `stock.view` / `stock.master`: name, GSTIN (checked), drugLicenceNo, contact, phone, email, address, isActive | A08 | W07 |
+| GET/POST /api/v1/stock/grns, GET/PUT …/{id}, POST …/{id}/finalize, POST …/{id}/cancel | `stock.receive`: draft `{supplierId, invoiceNo, invoiceDate, note?, lines[{itemId, batchNo, expiry, qty, freeQty, rate (before GST), mrp (incl. GST), gstRateBp?}]}` with totals; PUT replaces a draft; finalize → `GRN/2026-27/000001`, stock + ledger; cancel a draft `{reason}`. 422 SHORT_EXPIRY (setting stock.minShelfDaysAtGrn 180), MRP_BELOW_RATE, BATCH_DETAILS_DIFFER; 409 DUPLICATE_SUPPLIER_INVOICE, INVALID_STATUS | A08 | W07 |
+| GET/POST /api/v1/stock/purchase-returns | `stock.view` / `stock.adjust`: `{supplierId, reason, lines[{batchId, qty}]}` → `PRT/…` at purchase rate; 409 INSUFFICIENT_STOCK | A08 | W07 |
+| POST /api/v1/stock/adjustments, POST /stock/write-offs | `stock.adjust`: `{batchId, qty ±, reason}`; write off an expired batch `{batchId, reason?}` (422 NOT_EXPIRED) → the ledger entry | A08 | W07 |
+| GET /api/v1/stock/balances, /stock/near-expiry?days=, /stock/expired, /stock/reorder, /stock/ledger?itemId=\|batchId= | `stock.view`: stock by item with batches (qty, value at purchase rate); near expiry (30 / 60 / 90, default setting) and expired with `daysLeft`, `value`; items at or below reorder level (`shortBy`); ledger with `balanceAfter` | A08 | W07 |
+| GET /api/v1/pharmacy/fefo?itemId=&qty= | `pharmacy.sell`: `{available, short, picks[{batchId, batchNo, expiry, qty, mrp}]}`; skips batches expiring within pharmacy.minShelfDaysAtSale (30) | A08 | W07 |
+| POST /api/v1/pharmacy/sales | `pharmacy.sell`, Idempotency-Key: `{patientId \| customerName (+ customerMobile), prescriberName?, prescriberRegNo?, rxRef?, rxDate?, lines[{itemId, qty, batchId?, scannedBatchNo?, rate?}]}` → sale with lines (a line may split over batches), `invoiceId`, `invoiceNo` `PH/26-27/…`, `total`; then pay with POST /billing/payments. 422 BATCH_MISMATCH, BATCH_EXPIRED, PRICE_ABOVE_MRP, DISCOUNT_ABOVE_LIMIT, SCHEDULE_RX_REQUIRED (errors[] per field), SCHEDULE_X_NOT_SUPPORTED, ITEM_INACTIVE; 403 DISCOUNT_NOT_ALLOWED; 409 INSUFFICIENT_STOCK (errors[] path `body.lines.N.qty`) | A08 | W07 |
+| GET /api/v1/pharmacy/sales?patientId=&status=&from=&to=, GET …/{id} | `pharmacy.view`: sales (summary) / one sale with lines (`returnedQty`), returns, prescriber, `returnableUntil` | A08 | W07 |
+| POST /api/v1/pharmacy/sales/{id}/cancel | `pharmacy.sell`: `{reason}`, unpaid only (409 SALE_PAID): stock back, bill cancelled with a credit note | A08 | W07 |
+| POST /api/v1/pharmacy/sales/{id}/returns | `pharmacy.return`, Idempotency-Key: `{reason, lines[{saleLineId, qty, restock (default true)}]}`, fully paid sales only (409 SALE_NOT_PAID), within pharmacy.returnWindowDays (422 RETURN_NOT_ALLOWED), 422 RETURN_EXCEEDS_SOLD → `{sale, creditNoteNo, amount, refundIds}`; the refunds are approved / paid in billing | A08 | W07 |
+| GET /api/v1/pharmacy/h1-register?from=&to=&itemId=, GET /pharmacy/reports/daily-sales?date= | `pharmacy.view`: H1 entries (patient, prescriber + reg. no., Rx, qtyOut / qtyIn, balance, invoiceNo); day summary (sales, cancelled, returns, totals, items) | A08 | W07 |
+| Billing changes for pharmacy bills | bills have `kind` OP / PHARMACY (list filter `kind`), `customer {name, mobile}` when there is no patient, `totals.credited`, `returnNotes[]`, lines `taxInclusive`; payments `patientId` may be null; POST /billing/invoices/{id}/cancel on a pharmacy bill → 409 PHARMACY_BILL | A08 | W06 (check), W07 |
 | POST /api/v1/auth/login | `{username, password}` → `{accessToken, accessTokenExpiresAt, sessionExpiresAt}` + cookie `hms_rt`; 401 INVALID_CREDENTIALS, 423 ACCOUNT_LOCKED (with `lockedUntil` since W02), 403 ACCOUNT_INACTIVE, 429 TOO_MANY_LOGIN_ATTEMPTS | A03 | W02 (used) |
 | POST /api/v1/auth/refresh | cookie only → new access token + rotated cookie; 401 REFRESH_TOKEN_MISSING / _INVALID / _REUSED, SESSION_EXPIRED, ACCOUNT_INACTIVE (all mean: go to login) | A03 | W02 (axios 401 interceptor) |
 | POST /api/v1/auth/logout · /auth/logout-all | 204; logout needs only the cookie, logout-all needs the bearer token | A03 | W02 |
@@ -184,6 +200,16 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   row appears and kept until saved (a retry or double click cannot pay twice) (13-12-2026).
 - W06: Approvals menu needs `billing.discount.approve`; cashiers pay out approved refunds from the Shift page (13-12-2026).
 
+- A08: a pharmacy sale is finalized in one step and is a FINAL billing invoice of kind PHARMACY (`PH/26-27/0000001`);
+  payment through billing payments; PHARMACIST has billing.view + billing.collect and opens a cashier shift (14-12-2026).
+- A08: MRP includes GST: pharmacy lines are tax-inclusive (GST worked back per line, half up); walk-ins have a name
+  (+ mobile) instead of a patient; 269ST counts the bill only for them (14-12-2026).
+- A08: unpaid sale → cancel (credit note); fully paid sale → return within 7 days (RETURN credit note + refund
+  requests in the A07 two-person flow); partly paid → neither (14-12-2026).
+- A08: stock moves only through `moveStock` (conditional decrement, ledger with balance after); quantities in units;
+  sellable = expiry after today + 30 days (pharmacy.minShelfDaysAtSale), separate from the 90-day report flag.
+  Details: hms-api/docs/decisions.md, coverage docs/checklists/M05.md (14-12-2026).
+
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
@@ -213,9 +239,27 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 25 | W06 | Printing uses the API PDFs (A4 bill, receipt on the paper setting) instead of react-to-print layouts as hms-web CLAUDE.md says. OK, or build print layouts in the web app too? | open |
 | 26 | W06 | W1 wireframe: the counter only deselects order lines; adding a service needs a separate permission (see #20). W06 lets anyone with `billing.create` add rate-list services, as the step text says. | open |
 | 27 | W06 | Payer choice at the counter (corporate / scheme credit bill) is not on the screen; every OP bill is CASH (the API default). Which step adds it (with #23)? | open |
+| 28 | A08 | M05 parts not in A08: Rx queue / verify / query / substitution (needs the EMR e-Rx, A09 / A13), IP dispensing and ward indents, cart fill, discharge returns, transfers between stores, cold chain, recall, Schedule X / NDPS registers and double sign, reorder → purchase request (M11), labels PDF, counselling. Which steps take them? | open |
+| 29 | A08 | BATCH_MISMATCH is 422 (step text); the M05 error table says 409. Keep 422? | open |
+| 30 | A08 | Spec BR-05 "every pack scanned": A08 checks a scanned or chosen batch but does not force a scan (FEFO picks when none is sent). Force scanning in W07 (or by a setting)? | open |
+| 31 | A08 | Selling below MRP: `pharmacy.discount` + at most `pharmacy.maxDiscountBp` (10 %), no approval flow; spec BR-06 wants approval above the limit and category discounts. Enough for now? | open |
+| 32 | A08 | Short-expiry GRN lines (< 180 days, setting) are refused; spec BR-17 / TC-19 allow "approval / reject". Stock adjustments need a reason only; BR-18 wants approval above a value. Add approvals later? | open |
+| 33 | A08 | Returned units marked `restock: false` (damaged) are credited but not put back; no quarantine store yet. Cold-chain return checks (TC-13): later. | open |
+| 34 | A08 | Schedule X sales are refused (422 SCHEDULE_X_NOT_SUPPORTED) until an X / NDPS register exists. OK? | open |
+| 35 | A08 | PHARMACIST got `stock.master` (add / change drugs and suppliers) besides STORE_KEEPER. Right for the client? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
+- W07 (medical store screens): the pharmacist opens a cashier shift (POST /billing/shifts) before taking payment;
+  a sale needs an Idempotency-Key made when the form opens; show `picks` from /pharmacy/fefo, and send
+  `scannedBatchNo` when a pack is scanned; payment and refunds reuse the W06 billing components. Dev has the A08
+  tables, the main store, the new permission mappings and the PRT series (`pnpm db:seed` run 13-12-2026); there are
+  no items or stock on dev yet: add a supplier, items and one GRN through the API (or the W07 screens).
+- A08 test runs: the targeted run (83 tests, 15 min) hit a Neon connection drop (one test hung 105 s, the next lost
+  its connection); the pharmacy file alone passed 14/14 right after. A full run on 13/14-12-2026 was spoiled by
+  Windows standby (00:18-08:55: one test "ran" 8.6 h, then every OPD test failed); the rerun on 14-12-2026 passed
+  315/315 in 23.8 min. Keep the laptop awake during full runs (or run them at D01 in CI). Stock transactions use a 60 s
+  limit (`STOCK_TX`).
 - W06 (billing screens): the cashier must open a shift first (`POST /billing/shifts`); every money POST needs an
   Idempotency-Key made when the form opens; amounts are paise; totals come from the API (never compute them in the web).
   Dev has the billing tables, new permissions, the CASH payer type and the CN series (`pnpm db:seed` run 11-12-2026).
