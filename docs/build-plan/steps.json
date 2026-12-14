@@ -407,8 +407,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-14",
       "doneAt": null
     },
     {
@@ -1451,6 +1451,13 @@
       "from": "doing",
       "to": "done",
       "note": "OPD EMR API; emr+openapi+numbering 23/23, rules 10/10, lint+typecheck clean; full suite not rerun (user)"
+    },
+    {
+      "at": "2026-12-14T15:04:22.151Z",
+      "id": "W08",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
     }
   ]
 }

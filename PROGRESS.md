@@ -4,13 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A09 done 14-12-2026)
-- Next ready: W08 (OPD EMR screens), D01 (go online).
+- Current step: W08 (OPD EMR screens), built and checked 14-12-2026; waiting for close-out.
+- Next ready: D01 (go online).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 14-12-2026 | W08 | hms-web | OPD consultation screen `/opd/consult/:visitId` (emr.view), opened from the doctor desk ("Open consultation" starts a called patient first): patient strip with red alerts, vitals card (out-of-range confirm), past visits with Repeat Rx, note with complaint chips / note templates (fill empty boxes only) / Hindi advice phrases / follow-up +3/+7/+15/+30, prescription grid (drug search with generic fallback, frequency chips, timing, days, route, en + hi instructions with Hindi words, Enter → next box, favourites = RX_SET templates, amber allergy / duplicate warnings, per-line API errors); autosave every 20 s + tab draft in sessionStorage (restored after refresh); Sign & print (Ctrl+Enter: full check, save, warnings confirm, sign note + Rx, A5 / A4 PDF per user); read-only after sign with addenda; Complete / Complete & next. lint, typecheck, vitest 179/179, build OK; Playwright e2e/emr.spec.ts passed (1.6 min incl. registration; consultation < 2 min) | 685b614..66295d5 |
 | 14-12-2026 | A09 (W08 handoff) | hms-api | Gaps for W08 (emr + openapi tests 20/20): GET /emr/drugs (drug search for doctors without stock.view), `?size=A5\|A4` on the prescription PDF | e7172cb |
 | 14-12-2026 | A09 | hms-api | M04 basic OPD EMR API (emr + openapi + numbering tests 23/23 in 4.6 min; emr rules 10 pure tests): emr tables (vitals, consult notes, append-only addenda, prescriptions + lines, templates) with triggers that lock signed notes / prescriptions / Rx lines; vitals by nurse or doctor (BMI, 422 VITALS_OUT_OF_RANGE unless confirmed); draft note → sign (visit's doctor or new `emr.sign.any`; 403 NOT_VISITS_DOCTOR, 422 NOTE_INCOMPLETE, 409 NOTE_LOCKED) → addenda with reason; draft prescription (item master or free-text generic, 1-0-1 / OD / BD / SOS parsed, timing, days, route, en + hi instructions) with allergy (banner alerts + `emr.allergyClasses` groups) and duplicate warnings that never block → sign with `RX/2026-27/000001` (409 RX_LOCKED); A5 prescription PDF (doctor reg. no., Hindi dose words and instructions, advice, follow-up); visit summary, patient history; each doctor's note templates and Rx sets; DOCTOR no longer gets `emr.*`; lib/pdf prints ½ / ° in Hindi text; docs/checklists/M04.md; migration emr_opd and `pnpm db:seed` applied on dev | 0ba42d6..f125769 |
 | 14-12-2026 | A09 | workspace | docs/specs/M04.md written from the M04 spec artifact | a2cbaa9 |
@@ -239,6 +240,11 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 - A09: allergy warning reads the patient's banner alerts that mention "allerg" plus allergy groups in the setting
   `emr.allergyClasses`; allergy and duplicate warnings never block and are kept in the sign audit row. Frequency stored
   as "1-0-1" (OD / BD / TDS … converted). Details: hms-api/docs/decisions.md, coverage docs/checklists/M04.md (14-12-2026).
+- W08: the consult screen saves only complete Rx lines (drug, dose, readable frequency, 1–365 days) and an ICD code
+  only when it is valid, so a half-typed line never fails the autosave; the full check runs at Sign & print. What was
+  typed since the last save is kept in sessionStorage for that visit (this tab only) and cleared after each save.
+  Paper size (A5 / A4) is remembered per user in localStorage (a printer choice, nothing private). Repeat Rx reads the
+  past visit's summary (history has no timing / route / instructions) (14-12-2026).
 
 ## Open questions (spec or client)
 | # | Step | Question | Status |
@@ -282,9 +288,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 38 | A09 | Rx number is `RX/2026-27/000001` (per financial year, like every other number); spec "Numbers & formats" says `RX-YYMMDD-SEQ5` (daily reset). Keep the yearly series? | open |
 | 39 | A09 | No allergy table yet (spec allergy entity: category, severity, NKDA / unknown status): the warning matches banner alerts by text. When do structured allergies + ALLERGY_STATUS_REQUIRED come (A12 / A13)? | open |
 | 40 | A09 | Who besides ADMIN may sign another doctor's OPD note / Rx (`emr.sign.any`): HOD? A covering consultant? | open |
+| 41 | W08 | The menu item "Medical records" (/emr) is still "coming soon": the consultation opens from the doctor desk. Is a patient-record search page (all visits, notes, prescriptions) wanted, and in which step? | open |
+| 42 | W08 | Complaint chips (fever, cough …) and Hindi advice phrases are a fixed list in the screen. Should each hospital (or doctor) edit them in settings? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
+- W08 Playwright (e2e/emr.spec.ts) leaves on dev per run: one patient ("Emre…"), one completed OPD visit with vitals,
+  a signed note and a signed prescription (uses an RX number). It needs an OPD session today for the first doctor
+  (opd.spec.ts makes one) and may call earlier waiting tokens of today first.
 - A09 closed with emr + openapi + numbering tests 23/23 and lint / typecheck clean; the full hms-api suite was not
   rerun at close-out (last full run 315/315 at A08). The A09 changes outside emr (DOCTOR permissions, numbering and
   settings catalogs, lib/pdf `mixed`) are covered only by the targeted run: run the full suite at the next chance. Migration `20261214200000_emr_opd` and `pnpm db:seed`
