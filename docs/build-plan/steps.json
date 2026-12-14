@@ -390,9 +390,9 @@
       ],
       "gate": false,
       "note": "Better after A07/A08",
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-14",
+      "doneAt": "2026-12-14"
     },
     {
       "id": "W08",
@@ -1437,6 +1437,20 @@
       "from": "doing",
       "to": "done",
       "note": "M05 screens: masters, GRN grid, stock pages, counter with quote + bill print, sales/returns, H1 register; 3-item scanned sale 27.9 s"
+    },
+    {
+      "at": "2026-12-14T09:49:26.494Z",
+      "id": "A09",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-14T11:02:19.199Z",
+      "id": "A09",
+      "from": "doing",
+      "to": "done",
+      "note": "OPD EMR API; emr+openapi+numbering 23/23, rules 10/10, lint+typecheck clean; full suite not rerun (user)"
     }
   ]
 }

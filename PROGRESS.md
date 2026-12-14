@@ -4,8 +4,8 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: A09 (OPD EMR API) built and committed in hms-api 14-12-2026; close-out pending (full test run not yet).
-- Next ready: W08 (OPD EMR screens) after A09 close-out, D01 (go online).
+- Current step: none (A09 done 14-12-2026)
+- Next ready: W08 (OPD EMR screens), D01 (go online).
 - Blocked: none
 
 ## Done log (newest first)
@@ -283,8 +283,9 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
-- A09 close-out: only emr + openapi + numbering tests were run (23/23); run the full `pnpm -C hms-api test` (asks
-  first, resets the test branch) before marking A09 done. Migration `20261214200000_emr_opd` and `pnpm db:seed`
+- A09 closed with emr + openapi + numbering tests 23/23 and lint / typecheck clean; the full hms-api suite was not
+  rerun at close-out (last full run 315/315 at A08). The A09 changes outside emr (DOCTOR permissions, numbering and
+  settings catalogs, lib/pdf `mixed`) are covered only by the targeted run: run the full suite at the next chance. Migration `20261214200000_emr_opd` and `pnpm db:seed`
   (PRESCRIPTION series, `emr.sign.any`) are applied on dev; restart `pnpm dev` and run `pnpm -C hms-web api:gen` for W08.
 - W07 close-out: the billing Playwright flow (W06) failed 3 times on 14-12-2026 at different early steps (receipt wait,
   "Cannot reach the server" at OPD check-in, registration form not loading) while the dev API was slow (health 1.9 s,
