@@ -4,13 +4,15 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (W07 done 14-12-2026)
-- Next ready: A09 (OPD EMR API), D01 (go online).
+- Current step: A09 (OPD EMR API) built and committed in hms-api 14-12-2026; close-out pending (full test run not yet).
+- Next ready: W08 (OPD EMR screens) after A09 close-out, D01 (go online).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 14-12-2026 | A09 | hms-api | M04 basic OPD EMR API (emr + openapi + numbering tests 23/23 in 4.6 min; emr rules 10 pure tests): emr tables (vitals, consult notes, append-only addenda, prescriptions + lines, templates) with triggers that lock signed notes / prescriptions / Rx lines; vitals by nurse or doctor (BMI, 422 VITALS_OUT_OF_RANGE unless confirmed); draft note → sign (visit's doctor or new `emr.sign.any`; 403 NOT_VISITS_DOCTOR, 422 NOTE_INCOMPLETE, 409 NOTE_LOCKED) → addenda with reason; draft prescription (item master or free-text generic, 1-0-1 / OD / BD / SOS parsed, timing, days, route, en + hi instructions) with allergy (banner alerts + `emr.allergyClasses` groups) and duplicate warnings that never block → sign with `RX/2026-27/000001` (409 RX_LOCKED); A5 prescription PDF (doctor reg. no., Hindi dose words and instructions, advice, follow-up); visit summary, patient history; each doctor's note templates and Rx sets; DOCTOR no longer gets `emr.*`; lib/pdf prints ½ / ° in Hindi text; docs/checklists/M04.md; migration emr_opd and `pnpm db:seed` applied on dev | 0ba42d6..f125769 |
+| 14-12-2026 | A09 | workspace | docs/specs/M04.md written from the M04 spec artifact | a2cbaa9 |
 | 14-12-2026 | W07 | hms-web | M05 medical store screens (165 Vitest tests; Playwright pharmacy flow on dev: GRN by barcode → stock → 3-item sale scanned and paid in 27.9 s → bill → stock reduced): /stock/items and /stock/suppliers on the shared master page (own manage permission); /stock/grns keyboard grid (Enter cell to cell, scanned barcode looked up exactly, expiry MM/YY, API line errors in their cells), totals from the saved draft checked against the supplier invoice total (± ₹1 round-off) before finalize; /stock tabs (current stock by batch, near expiry 30/60/90 with value, expired, reorder, ledger per item) with adjust / return to supplier / write-off; /pharmacy counter (scan adds or +1, FEFO batch / expiry / MRP and totals from the quote, walk-in or patient, prescriber for Schedule H / H1, price below MRP with pharmacy.discount, dosage per line with Hindi quick words, F2 sells with one Idempotency-Key, payment in the pharmacist's shift, bill printed 80 mm / A5 via react-to-print with the dosage line); /pharmacy/sales (date, status, bill no., day summary) and sale detail (reprint, cancel unpaid, return paid within the window); /pharmacy/h1-register with A4 print; test waits 3 s / 15 s per test; en + hi | 6341447..91232fc |
 | 14-12-2026 | A08 (W07 handoff) | hms-api | Gaps for W07 (pharmacy + openapi tests 23/23): POST /pharmacy/sales/quote (the sale's checks and FEFO batches with the bill totals; writes nothing; needsRx), optional `dosage` per sale line (stored, returned), `invoiceNo` filter on GET /pharmacy/sales; migration pharmacy_dosage (applied on dev) | d85abbb |
 | 14-12-2026 | A08 | hms-api | M05 medical store + stock API (full suite 315/315 in 23.8 min; pharmacy 14, stock 10, new rules 13): stock tables (items, suppliers, main store, batches, balances with CHECK qty >= 0, append-only ledger with balance after, GRNs, purchase returns) and pharmacy tables (sales, sale returns, append-only H1 register); `moveStock` as the only writer (conditional decrement: two sales of the last unit → one 201, one 409); GRN draft → finalize (qty + free, 422 SHORT_EXPIRY / MRP_BELOW_RATE / BATCH_DETAILS_DIFFER, 409 DUPLICATE_SUPPLIER_INVOICE, `GRN/…`); purchase return (`PRT/…`), adjustments, expiry write-off; barcode / code lookup; FEFO; one-step sale (Idempotency-Key; patient or walk-in name + mobile; 422 BATCH_MISMATCH / BATCH_EXPIRED / PRICE_ABOVE_MRP / DISCOUNT_ABOVE_LIMIT / SCHEDULE_RX_REQUIRED / SCHEDULE_X_NOT_SUPPORTED) making a FINAL pharmacy bill `PH/26-27/0000001` with GST worked back out of MRP; cancel unpaid (credit note), return paid within 7 days (RETURN credit note + refund requests); reports (stock by item / batch, near expiry, expired, reorder, ledger, H1 register, daily sales); billing: walk-in bills, tax-inclusive lines, partial credit notes; PHARMACIST gets billing.view / billing.collect / stock.master; docs/checklists/M05.md | 418e1eb..b4c97f2 |
@@ -44,6 +46,15 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 ## API ready for web (endpoints finished, tested and in openapi.json)
 | Endpoint | Purpose | Since step | Used by web step |
 |----------|---------|------------|------------------|
+| POST /api/v1/emr/visits/{visitId}/vitals | `nursing.vitals.record` or `emr.write`: `{temperatureF, pulse, bpSystolic, bpDiastolic, respRate, spo2, weightKg, heightCm, confirmOutOfRange}` (at least one; both BP or none) → 201 with `bmi`, `outOfRange`, `recordedBy`; 422 VITALS_OUT_OF_RANGE (errors[] per field) until confirmed; 409 VISIT_NOT_OPEN (no-show) | A09 | W08 |
+| GET /api/v1/emr/visits/{visitId}/summary | `emr.view`: `{visit (token, status, patient, doctor), alerts[], vitals[] newest first, note \| null, prescription \| null, canSign}` | A09 | W08 |
+| PUT /api/v1/emr/visits/{visitId}/note | `emr.write`: save the draft (autosave) `{complaints, history, examination, diagnosis, icd10Code (J18.9 form), advice, followUpDate}`; 409 NOTE_LOCKED once signed, VERSION_CONFLICT on a simultaneous first save | A09 | W08 |
+| POST …/note/sign, POST …/note/addenda | `emr.sign`, the visit's doctor or `emr.sign.any` (403 NOT_VISITS_DOCTOR): sign (422 NOTE_INCOMPLETE without complaints + diagnosis, 409 NOTE_LOCKED); addendum `{text, reason}` on a signed note → 201 note with `addenda[]` (409 NOTE_NOT_SIGNED on a draft) | A09 | W08 |
+| PUT /api/v1/emr/visits/{visitId}/prescription | `emr.prescribe`: `{items[{stockItemId \| genericName, dose, frequency (1-0-1, ½-0-½, OD/BD/TDS/QID/HS, SOS, STAT), timing BEFORE_FOOD/AFTER_FOOD/WITH_FOOD/EMPTY_STOMACH/BEDTIME/ANY_TIME, durationDays, route, instructionsEn, instructionsHi}]}` (0–30, replaces the draft) → lines with `drugName, genericName, schedule, perDay, courseUnits` and `warnings[{type ALLERGY\|DUPLICATE_DRUG, lineNos, message, alertText}]`; 422 STOCK_ITEM_NOT_FOUND (errors[] per line); 409 RX_LOCKED | A09 | W08 |
+| POST …/prescription/sign | `emr.sign`, visit's doctor or `emr.sign.any`: gives `rxNo` `RX/2026-27/000001`; warnings stay (not blocking); 422 RX_EMPTY, 409 RX_LOCKED | A09 | W08 |
+| GET /api/v1/emr/prescriptions/{id}/pdf | `emr.view`: A5 prescription PDF (signed only; 409 RX_NOT_SIGNED) | A09 | W08 |
+| GET /api/v1/emr/patients/{patientId}/history?limit= | `emr.view`: past OPD visits newest first with note (status, complaints, diagnosis, ICD-10, follow-up) and prescription (rxNo, status, lines) | A09 | W08 |
+| GET/POST /api/v1/emr/templates, PATCH …/{id} | `emr.write`, the signed-in user's own: list `?type=NOTE\|RX_SET`; create `{type, name, content}` (NOTE: note fields; RX_SET: `{items[]}` as Rx lines); patch `{name, content, isActive}`; 409 TEMPLATE_NAME_TAKEN, 404 TEMPLATE_NOT_FOUND (another user's) | A09 | W08 |
 | GET/POST /api/v1/stock/items, GET/PATCH …/{id} | list `stock.view` (search code / name / generic / barcode, `active`, paging); create / change `stock.master` (code, name, genericName, form, strength, manufacturer, schedule NONE/H/H1/X, hsn, gstRateBp (default 1200), packSize, unit, barcode, reorderLevel; PATCH `isActive`); 409 CODE_EXISTS / BARCODE_EXISTS. Quantities are units (tablet, bottle); MRP and rates per unit | A08 | W07 |
 | GET /api/v1/stock/items/lookup?code= | `stock.view`: scanned barcode or item code → `{item, available}` (sellable units in the main store); 404 ITEM_NOT_FOUND | A08 | W07 |
 | GET/POST /api/v1/stock/suppliers, PATCH …/{id} | `stock.view` / `stock.master`: name, GSTIN (checked), drugLicenceNo, contact, phone, email, address, isActive | A08 | W07 |
@@ -219,6 +230,14 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   money itself; the GRN totals come from the saved draft; the GRN invoice-total check is client-side (± ₹1) (14-12-2026).
 - W07: scanning is not forced (open question #30): a scan or a search both add the medicine; the API picks FEFO (14-12-2026).
 
+- A09: one consult note and one prescription per OPD visit (no encounter / care team until A12); signed = locked by
+  the service (409) and by triggers; corrections are addenda with a reason (14-12-2026).
+- A09: signing is for the user linked to the visit's doctor or `emr.sign.any` (only ADMIN by default); DOCTOR's
+  default list is now emr.view / write / prescribe / sign instead of `emr.*` (14-12-2026).
+- A09: allergy warning reads the patient's banner alerts that mention "allerg" plus allergy groups in the setting
+  `emr.allergyClasses`; allergy and duplicate warnings never block and are kept in the sign audit row. Frequency stored
+  as "1-0-1" (OD / BD / TDS … converted). Details: hms-api/docs/decisions.md, coverage docs/checklists/M04.md (14-12-2026).
+
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
@@ -258,9 +277,15 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 35 | A08 | PHARMACIST got `stock.master` (add / change drugs and suppliers) besides STORE_KEEPER. Right for the client? | open |
 | 36 | W07 | GRN invoice-total check allows a difference under ₹1 (the supplier's round-off). Some suppliers round differently or add freight / cash discount: need extra charges on a GRN? | open |
 | 37 | W07 | Dosage quick words are fixed Hindi text (1-0-1, खाने के बाद …). Spec W2 also wants morning / afternoon / night icons and WhatsApp reminders: later step? | open |
+| 38 | A09 | Rx number is `RX/2026-27/000001` (per financial year, like every other number); spec "Numbers & formats" says `RX-YYMMDD-SEQ5` (daily reset). Keep the yearly series? | open |
+| 39 | A09 | No allergy table yet (spec allergy entity: category, severity, NKDA / unknown status): the warning matches banner alerts by text. When do structured allergies + ALLERGY_STATUS_REQUIRED come (A12 / A13)? | open |
+| 40 | A09 | Who besides ADMIN may sign another doctor's OPD note / Rx (`emr.sign.any`): HOD? A covering consultant? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
 
 ## Notes for the next session
+- A09 close-out: only emr + openapi + numbering tests were run (23/23); run the full `pnpm -C hms-api test` (asks
+  first, resets the test branch) before marking A09 done. Migration `20261214200000_emr_opd` and `pnpm db:seed`
+  (PRESCRIPTION series, `emr.sign.any`) are applied on dev; restart `pnpm dev` and run `pnpm -C hms-web api:gen` for W08.
 - W07 close-out: the billing Playwright flow (W06) failed 3 times on 14-12-2026 at different early steps (receipt wait,
   "Cannot reach the server" at OPD check-in, registration form not loading) while the dev API was slow (health 1.9 s,
   one run 15 min); none of those screens changed in W07. Rerun `pnpm -C hms-web e2e e2e/billing.spec.ts` when the
