@@ -424,9 +424,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-15",
-      "doneAt": null
+      "doneAt": "2026-12-15"
     },
     {
       "id": "W10",
@@ -1472,6 +1472,13 @@
       "from": "todo",
       "to": "doing",
       "note": ""
+    },
+    {
+      "at": "2026-12-15T05:19:28.418Z",
+      "id": "A11",
+      "from": "doing",
+      "to": "done",
+      "note": "M03 IPD admission & beds API; full suite 372/372"
     }
   ]
 }
