@@ -4,13 +4,14 @@ Step statuses live in docs/build-plan/steps.json (node scripts/plan.mjs). This f
 what was delivered, endpoints ready for the web app, decisions, open questions and notes for the next session.
 
 ## Now
-- Current step: none (A11 done 15-12-2026)
-- Next ready: W10 (admission desk + bed board; run "handoff A11" first) or A12; D01 deferred (developer: not deploying for now).
+- Current step: none (W10 done 15-12-2026)
+- Next ready: A12 (and any other ready step in `node scripts/plan.mjs`); D01 deferred (developer: not deploying for now).
 - Blocked: none
 
 ## Done log (newest first)
 | Date | Step | Repo | What was delivered | Commit |
 |------|------|------|--------------------|--------|
+| 15-12-2026 | W10 | hms-web | M03 IPD screens (lint, typecheck, vitest 190/190 incl. 11 IPD tests, build OK; Playwright e2e/ipd.spec.ts on dev passed: ward + 2 beds made in Admin → patient registered → request → admit (well under 5 min) → bed transfer with SBAR + handover ticks → discharge advice → checklist cleared → normal discharge → housekeeping Start / Ready → bed free on the board; 120 mocked beds fit one 1920×1080 screen): shared IPD tab bar, IPD menu live; `/ipd` bed board (block / ward / category / status / ward-gender filters, per-category summary with "free soon", waitlist counts, colour + pattern legend, compact ward grids, bed sheet: admit here, block / unblock, start cleaning / ready; poll 15 s); `/ipd/admit` desk (waitlist, new request with estimate + deposit to ask, top-5 suggestions or manual ward / free bed with gender-rule hint and override reason, admit / hold bed / cancel, BED_NOT_AVAILABLE offers the API's next beds, A5 admission slip with deposit + barcode wristband); `/ipd/admissions/:id` (EDD, change doctor, transfer request / accept / complete with handover, away / back, discharge advice + checklist clearances, discharge by type NORMAL / REFERRED / LAMA / DAMA / ABSCONDED / EXPIRED, attendant / visitor passes issue / print / revoke, consent and form upload); `/ipd/admissions` list, `/ipd/transfers`, `/ipd/discharges` cockpit (oldest highlighted, Discharge locked while mandatory items pend), `/ipd/housekeeping` (timers, terminal badge, overdue); Admin Wards / Rooms / Beds (edit with `ipd.master.manage`); axios sends a Blob's own Content-Type (consent JPEG / PNG); en + hi | 66295d5..7a687fb |
 | 15-12-2026 | A11 | hms-api | M03 IPD admission & beds API (close-out: lint, typecheck, full suite 372/372 in 37.4 min; during the step ipd + touched modules 120/120, then ipd 21/21 and openapi with the doctor transfer; ipd rules 10 pure tests): ipd tables (wards with block / floor / gender rule / acceptance, rooms, beds, append-only bed status log, requests, reservations, admissions, bed timeline, transfers, passes, append-only gate log, discharge checklist, documents) with partial unique indexes (one patient per bed, one active admission per patient, one open request, one active reservation per bed, one open transfer) and a CHECK on bed occupancy; bed state machine (409 INVALID_STATE); bed board with summary, waitlist counts, overdue cleaning / absence flags; requests → waitlist order → top-5 bed suggestions → reservation (lazy expiry after `ipd.reservationHoldHours`); admit with row locks (`IP/2026-27/000001`; concurrent double allocation → one 201, one 409 BED_NOT_AVAILABLE + suggestions; 423 BED_BLOCKED; 422 GENDER_RULE unless `ipd.gender.override` + reason); transfers (`TRF/…`) with ICU acceptance or override, SBAR handover, upgrade consent; doctor transfer; temporary absence; attendant / visitor passes with signed QR, limit per ward type, gate scans logged, ICU visiting hours; discharge advice → clearances (settings checklist, TPA for non-cash) → NORMAL / REFERRED / LAMA / DAMA (form + witness) / ABSCONDED / EXPIRED (patient deceased, terminal cleaning); consent / form upload (raw PDF / JPEG / PNG); 10 new `ipd.*` permissions + role defaults, 7 `ipd.*` settings; docs/checklists/M03.md; migration ipd_admission_beds and `pnpm db:seed` applied on dev | 83011f2..40744e9 |
 | 14-12-2026 | W08 | hms-web | OPD consultation screen `/opd/consult/:visitId` (emr.view), opened from the doctor desk ("Open consultation" starts a called patient first): patient strip with red alerts, vitals card (out-of-range confirm), past visits with Repeat Rx, note with complaint chips / note templates (fill empty boxes only) / Hindi advice phrases / follow-up +3/+7/+15/+30, prescription grid (drug search with generic fallback, frequency chips, timing, days, route, en + hi instructions with Hindi words, Enter → next box, favourites = RX_SET templates, amber allergy / duplicate warnings, per-line API errors); autosave every 20 s + tab draft in sessionStorage (restored after refresh); Sign & print (Ctrl+Enter: full check, save, warnings confirm, sign note + Rx, A5 / A4 PDF per user); read-only after sign with addenda; Complete / Complete & next. lint, typecheck, vitest 179/179, build OK; Playwright e2e/emr.spec.ts passed (1.6 min incl. registration; consultation < 2 min) | 685b614..66295d5 |
 | 14-12-2026 | A09 (W08 handoff) | hms-api | Gaps for W08 (emr + openapi tests 20/20): GET /emr/drugs (drug search for doctors without stock.view), `?size=A5\|A4` on the prescription PDF | e7172cb |
@@ -265,6 +266,10 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
   only recorded (collected in A14); WARD_SISTER also gets `ipd.admit` so the gender override (BR-06) is hers; passes
   carry an HMAC-signed QR. Details: hms-api/docs/decisions.md, coverage docs/checklists/M03.md (15-12-2026).
 
+- W10: the deposit is shown and recorded (request, admit form, A5 slip "pay at billing"); collecting it waits for
+  A14 (IP account). Admin Wards / Rooms / Beds appear in the menu only with `ipd.master.manage`; with `ipd.view` they
+  open read-only by URL (15-12-2026).
+
 ## Open questions (spec or client)
 | # | Step | Question | Status |
 |---|------|----------|--------|
@@ -316,8 +321,15 @@ what was delivered, endpoints ready for the web app, decisions, open questions a
 | 47 | A11 | Spec states folded in: bed DISCHARGE_PENDING / VACATED (= CLEANING not started) and admission CLEARANCES / BILL_CLEARED (= DISCHARGE_ADVISED + checklist). Waitlist levels ER boarding / ICU step-down are not their own priorities yet. OK? | open |
 | 48 | A11 | Not built in A11: events to billing / pharmacy (pull functions `bedTimeline`, `currentLocation` instead), SMS to family, 60-min clearance alerts, boarding clock, room-rent limit (A15), census, wristband (W10). Which steps? | open |
 | 17 | W05 | Check later: is the TV display readable from 5 m on a 32-inch TV (W05 acceptance)? W05 was marked done without it, at the developer's request. Sizes follow the screen since hms-web dd1d66f (1080p 32-inch: token ≈ 10 / 5 / 3.5 cm for 1 / 4 / 12 doctors); verified in screenshots only. Open a display set-up link on a real TV, full screen, look from 5 m. | open (deferred) |
+| 49 | W10 | Pass code: printed as a Code 128 barcode of the signed pass text (JsBarcode is the only code library in the stack); a QR is shorter and easier to scan. Add a QR library (e.g. `qrcode`)? Only `PassCode` in hms-web/src/features/ipd/PassesCard.tsx changes. | open |
+| 50 | W10 | No gate scan screen yet (POST /ipd/passes/scan + gate log exist in the API). Which step builds it: a security-desk screen in a later IPD / ER step? | open |
+| 51 | W10 | POST /ipd/admissions took about 5 s on the dev branch (Neon far away; one transaction with many statements). Fine for the desk, but worth profiling in hms-api (fewer round trips) before go-live. | open |
+| 52 | W10 | Bed board legend uses colour + pattern (striped cleaning, crossed blocked, dotted reserved, dashed away, double border discharge advised). Confirm with the ward staff; spec wireframe colours may differ. | open |
 
 ## Notes for the next session
+- W10: Playwright e2e/ipd.spec.ts leaves on dev per run: one ward "E2E…" with 2 beds, one patient ("Ipd…") and one
+  discharged admission. Its waits after a save are 30 s (dev Neon is slow). The hms-api dev server was started by the
+  agent for the handoff and e2e (stopped at W10 close-out).
 - A11: hms-api tests run 15-12-2026: ipd + patient + numbering + settings + auth + masters 120/120; then ipd + openapi
   (after adding the doctor transfer) 29/30 with one test-helper code collision, fixed (counter), ipd 21/21. The full
   suite at close-out: 38 files, 372/372 (37.4 min). W10 needs `pnpm -C hms-web api:gen` first.

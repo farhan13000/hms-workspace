@@ -441,9 +441,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-15",
+      "doneAt": "2026-12-15"
     },
     {
       "id": "A12",
@@ -1479,6 +1479,20 @@
       "from": "doing",
       "to": "done",
       "note": "M03 IPD admission & beds API; full suite 372/372"
+    },
+    {
+      "at": "2026-12-15T05:39:47.963Z",
+      "id": "W10",
+      "from": "todo",
+      "to": "doing",
+      "note": "handoff A11 done"
+    },
+    {
+      "at": "2026-12-15T15:06:12.760Z",
+      "id": "W10",
+      "from": "doing",
+      "to": "done",
+      "note": "IPD screens; vitest 190/190, build OK; Playwright admit (<5 min) -> transfer -> discharge -> clean; 120 beds fit 1080p"
     }
   ]
 }
