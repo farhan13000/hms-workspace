@@ -424,8 +424,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-15",
       "doneAt": null
     },
     {
@@ -1465,6 +1465,13 @@
       "from": "doing",
       "to": "done",
       "note": "Consult screen + Rx print; vitest 179/179, Playwright emr flow < 2 min, refresh keeps typing"
+    },
+    {
+      "at": "2026-12-15T02:53:54.761Z",
+      "id": "A11",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
     }
   ]
 }
