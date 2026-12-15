@@ -458,9 +458,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-15",
+      "doneAt": "2026-12-16"
     },
     {
       "id": "W11",
@@ -1493,6 +1493,20 @@
       "from": "doing",
       "to": "done",
       "note": "IPD screens; vitest 190/190, build OK; Playwright admit (<5 min) -> transfer -> discharge -> clean; 120 beds fit 1080p"
+    },
+    {
+      "at": "2026-12-15T15:08:40.194Z",
+      "id": "A12",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-15T18:47:05.015Z",
+      "id": "A12",
+      "from": "doing",
+      "to": "done",
+      "note": "M04 inpatient EMR + nursing API; full suite 405/407 (Neon drops), fix + reruns green"
     }
   ]
 }
