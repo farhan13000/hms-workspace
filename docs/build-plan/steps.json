@@ -493,9 +493,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-17",
+      "doneAt": "2026-12-18"
     },
     {
       "id": "W12",
@@ -1521,6 +1521,20 @@
       "from": "doing",
       "to": "done",
       "note": "Inpatient EMR + nurse station screens; scan-to-record 5.3 s desktop / 3.1 s tablet; hms-api inpatient/opd tests need a rerun (Neon errors)"
+    },
+    {
+      "at": "2026-12-17T05:39:54.790Z",
+      "id": "A13",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-18T14:02:51.141Z",
+      "id": "A13",
+      "from": "doing",
+      "to": "done",
+      "note": "M05 IP pharmacy API; tests 202/209 + 22/33 with only Neon network failures; returns test unverified (open question 62), closed out at the developer's request"
     }
   ]
 }
