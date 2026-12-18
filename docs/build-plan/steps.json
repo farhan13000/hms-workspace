@@ -511,9 +511,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-18",
+      "doneAt": "2026-12-18"
     },
     {
       "id": "A14",
@@ -1535,6 +1535,20 @@
       "from": "doing",
       "to": "done",
       "note": "M05 IP pharmacy API; tests 202/209 + 22/33 with only Neon network failures; returns test unverified (open question 62), closed out at the developer's request"
+    },
+    {
+      "at": "2026-12-18T14:17:27.179Z",
+      "id": "W12",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-18T14:52:51.591Z",
+      "id": "W12",
+      "from": "doing",
+      "to": "done",
+      "note": "M05 IP pharmacy + sub-store screens; vitest 223/223, build OK, Playwright ip-pharmacy passed (STAT to worklist 9.4 s)"
     }
   ]
 }
