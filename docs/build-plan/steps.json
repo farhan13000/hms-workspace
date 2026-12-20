@@ -529,8 +529,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-18",
       "doneAt": null
     },
     {
@@ -1549,6 +1549,13 @@
       "from": "doing",
       "to": "done",
       "note": "M05 IP pharmacy + sub-store screens; vitest 223/223, build OK, Playwright ip-pharmacy passed (STAT to worklist 9.4 s)"
+    },
+    {
+      "at": "2026-12-18T14:56:43.212Z",
+      "id": "A14",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
     }
   ]
 }
