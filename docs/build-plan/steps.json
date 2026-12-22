@@ -579,9 +579,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-22",
-      "doneAt": null
+      "doneAt": "2026-12-22"
     },
     {
       "id": "D02",
@@ -1605,6 +1605,13 @@
       "from": "doing",
       "to": "doing",
       "note": "screens, vitest 245/245, build OK, e2e/insurance.spec.ts written; acceptance e2e not run (no E2E credentials), open question 72"
+    },
+    {
+      "at": "2026-12-22T15:23:53.471Z",
+      "id": "W14",
+      "from": "doing",
+      "to": "done",
+      "note": "developer: mark done, e2e/insurance.spec.ts still to run (open question 72)"
     }
   ]
 }
