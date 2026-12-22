@@ -579,8 +579,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-22",
       "doneAt": null
     },
     {
@@ -1591,6 +1591,20 @@
       "from": "doing",
       "to": "done",
       "note": "Insurance / TPA / schemes API; billing DB tests 35/35, pure 63; checklist M08-insurance.md; API ready for web updated"
+    },
+    {
+      "at": "2026-12-22T14:51:51.450Z",
+      "id": "W14",
+      "from": "todo",
+      "to": "doing",
+      "note": "Insurance desk screens"
+    },
+    {
+      "at": "2026-12-22T15:21:07.907Z",
+      "id": "W14",
+      "from": "doing",
+      "to": "doing",
+      "note": "screens, vitest 245/245, build OK, e2e/insurance.spec.ts written; acceptance e2e not run (no E2E credentials), open question 72"
     }
   ]
 }
