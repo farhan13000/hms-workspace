@@ -612,8 +612,8 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
+      "status": "doing",
+      "startedAt": "2026-12-22",
       "doneAt": null
     },
     {
@@ -1612,6 +1612,13 @@
       "from": "doing",
       "to": "done",
       "note": "developer: mark done, e2e/insurance.spec.ts still to run (open question 72)"
+    },
+    {
+      "at": "2026-12-22T16:06:13.307Z",
+      "id": "A16",
+      "from": "todo",
+      "to": "doing",
+      "note": "Lab (LIS) API"
     }
   ]
 }
