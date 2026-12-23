@@ -612,9 +612,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "doing",
+      "status": "done",
       "startedAt": "2026-12-22",
-      "doneAt": null
+      "doneAt": "2026-12-23"
     },
     {
       "id": "W15",
@@ -1619,6 +1619,13 @@
       "from": "todo",
       "to": "doing",
       "note": "Lab (LIS) API"
+    },
+    {
+      "at": "2026-12-23T13:22:01.507Z",
+      "id": "A16",
+      "from": "doing",
+      "to": "done",
+      "note": "LIS core API: lab 12/12, emr + patient + openapi + emr inpatient green; pharmacy/ip Neon timeouts (open question 76)"
     }
   ]
 }
