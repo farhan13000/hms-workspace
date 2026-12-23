@@ -629,9 +629,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-23",
+      "doneAt": "2026-12-23"
     },
     {
       "id": "A17",
@@ -1626,6 +1626,20 @@
       "from": "doing",
       "to": "done",
       "note": "LIS core API: lab 12/12, emr + patient + openapi + emr inpatient green; pharmacy/ip Neon timeouts (open question 76)"
+    },
+    {
+      "at": "2026-12-23T13:42:28.359Z",
+      "id": "W15",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-23T14:55:30.136Z",
+      "id": "W15",
+      "from": "doing",
+      "to": "done",
+      "note": "M06 lab screens; vitest 258/258, lint/typecheck/build OK; e2e/lab.spec.ts written, not run (no E2E credentials, open question 77)"
     }
   ]
 }
