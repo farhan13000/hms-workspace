@@ -734,9 +734,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-24",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "W18",
@@ -1654,6 +1654,20 @@
       "from": "doing",
       "to": "done",
       "note": "ER API delivered; lint/typecheck OK, ER tests green; full suite open (question 81, test branch unreachable)"
+    },
+    {
+      "at": "2026-12-24T17:35:23.433Z",
+      "id": "A20",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-24T19:10:28.176Z",
+      "id": "A20",
+      "from": "doing",
+      "to": "done",
+      "note": "OT API; ot 7/7, full suite open (question 84)"
     }
   ]
 }
