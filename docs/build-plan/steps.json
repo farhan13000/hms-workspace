@@ -699,9 +699,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-23",
+      "doneAt": "2026-12-24"
     },
     {
       "id": "W17",
@@ -1640,6 +1640,20 @@
       "from": "doing",
       "to": "done",
       "note": "M06 lab screens; vitest 258/258, lint/typecheck/build OK; e2e/lab.spec.ts written, not run (no E2E credentials, open question 77)"
+    },
+    {
+      "at": "2026-12-23T14:56:44.394Z",
+      "id": "A19",
+      "from": "todo",
+      "to": "doing",
+      "note": "started 23-12-2026 (A17/A18 wait for D02)"
+    },
+    {
+      "at": "2026-12-24T17:33:43.035Z",
+      "id": "A19",
+      "from": "doing",
+      "to": "done",
+      "note": "ER API delivered; lint/typecheck OK, ER tests green; full suite open (question 81, test branch unreachable)"
     }
   ]
 }
