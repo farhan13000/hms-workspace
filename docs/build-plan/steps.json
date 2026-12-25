@@ -716,9 +716,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "A20",
@@ -1668,6 +1668,20 @@
       "from": "doing",
       "to": "done",
       "note": "OT API; ot 7/7, full suite open (question 84)"
+    },
+    {
+      "at": "2026-12-25T04:52:02.423Z",
+      "id": "W17",
+      "from": "todo",
+      "to": "doing",
+      "note": "ER screens"
+    },
+    {
+      "at": "2026-12-25T05:27:44.326Z",
+      "id": "W17",
+      "from": "doing",
+      "to": "done",
+      "note": "ER screens; e2e written, not run (question 85)"
     }
   ]
 }
