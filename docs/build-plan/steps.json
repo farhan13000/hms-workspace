@@ -751,9 +751,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "A21",
@@ -1682,6 +1682,20 @@
       "from": "doing",
       "to": "done",
       "note": "ER screens; e2e written, not run (question 85)"
+    },
+    {
+      "at": "2026-12-25T05:29:06.029Z",
+      "id": "W18",
+      "from": "todo",
+      "to": "doing",
+      "note": "OT screens"
+    },
+    {
+      "at": "2026-12-25T06:16:55.076Z",
+      "id": "W18",
+      "from": "doing",
+      "to": "done",
+      "note": "M09 OT screens; lint/typecheck/vitest 287/287/build OK; e2e written, not run (question 87); hms-api e412ef5 OpenAPI header fix"
     }
   ]
 }
