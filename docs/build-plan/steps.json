@@ -818,9 +818,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "A23",
@@ -1738,6 +1738,20 @@
       "from": "doing",
       "to": "done",
       "note": "M11 procurement, inventory, assets API; DB test run open (question 95)"
+    },
+    {
+      "at": "2026-12-25T16:44:03.717Z",
+      "id": "W20",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-25T17:42:28.817Z",
+      "id": "W20",
+      "from": "doing",
+      "to": "done",
+      "note": "screens built; lint/typecheck/vitest 317/317/build OK; Playwright e2e/materials.spec.ts written, not run (E2E credentials not set), e2e open: question 96"
     }
   ]
 }
