@@ -768,9 +768,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "W19",
@@ -1696,6 +1696,20 @@
       "from": "doing",
       "to": "done",
       "note": "M09 OT screens; lint/typecheck/vitest 287/287/build OK; e2e written, not run (question 87); hms-api e412ef5 OpenAPI header fix"
+    },
+    {
+      "at": "2026-12-25T06:18:52.569Z",
+      "id": "A21",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-25T09:09:21.435Z",
+      "id": "A21",
+      "from": "doing",
+      "to": "done",
+      "note": "ICU API; icu 9/9, rules + openapi 29/29; full suite open (q91)"
     }
   ]
 }
