@@ -834,9 +834,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-26"
     },
     {
       "id": "W21",
@@ -1752,6 +1752,20 @@
       "from": "doing",
       "to": "done",
       "note": "screens built; lint/typecheck/vitest 317/317/build OK; Playwright e2e/materials.spec.ts written, not run (E2E credentials not set), e2e open: question 96"
+    },
+    {
+      "at": "2026-12-25T17:47:15.658Z",
+      "id": "A23",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-25T18:57:05.321Z",
+      "id": "A23",
+      "from": "doing",
+      "to": "done",
+      "note": "M10 HR core API: employees + joining, credentials / privileges, roster rules + swaps, attendance, leave, exit, self-service, daily job; hms-api 6a49759..70eb2f8; DB users 6/6, hr 7/8 (last line fixed, not re-run: Q99)"
     }
   ]
 }
