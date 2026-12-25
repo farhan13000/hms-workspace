@@ -785,9 +785,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-25",
+      "doneAt": "2026-12-25"
     },
     {
       "id": "A22",
@@ -1710,6 +1710,20 @@
       "from": "doing",
       "to": "done",
       "note": "ICU API; icu 9/9, rules + openapi 29/29; full suite open (q91)"
+    },
+    {
+      "at": "2026-12-25T09:16:47.165Z",
+      "id": "W19",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-25T09:42:12.002Z",
+      "id": "W19",
+      "from": "doing",
+      "to": "done",
+      "note": "ICU screens; vitest 298/298, build OK; e2e not run (q92)"
     }
   ]
 }
