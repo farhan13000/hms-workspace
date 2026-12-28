@@ -851,9 +851,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-26",
+      "doneAt": "2026-12-28"
     },
     {
       "id": "A24",
@@ -1766,6 +1766,20 @@
       "from": "doing",
       "to": "done",
       "note": "M10 HR core API: employees + joining, credentials / privileges, roster rules + swaps, attendance, leave, exit, self-service, daily job; hms-api 6a49759..70eb2f8; DB users 6/6, hr 7/8 (last line fixed, not re-run: Q99)"
+    },
+    {
+      "at": "2026-12-25T19:00:51.541Z",
+      "id": "W21",
+      "from": "todo",
+      "to": "doing",
+      "note": ""
+    },
+    {
+      "at": "2026-12-28T14:27:05.233Z",
+      "id": "W21",
+      "from": "doing",
+      "to": "done",
+      "note": "M10 HR screens; vitest 330/330, build OK; e2e/hr.spec.ts written, not run (question 101)"
     }
   ]
 }
