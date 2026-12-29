@@ -867,9 +867,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-28",
+      "doneAt": "2026-12-29"
     },
     {
       "id": "W22",
@@ -1780,6 +1780,20 @@
       "from": "doing",
       "to": "done",
       "note": "M10 HR screens; vitest 330/330, build OK; e2e/hr.spec.ts written, not run (question 101)"
+    },
+    {
+      "at": "2026-12-28T14:28:53.768Z",
+      "id": "A24",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-29T16:39:29.369Z",
+      "id": "A24",
+      "from": "doing",
+      "to": "done",
+      "note": "payroll 4/4, hr + numbering passed; billing/opd/ot/ipd re-run open (q105)"
     }
   ]
 }
