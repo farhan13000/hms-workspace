@@ -884,9 +884,9 @@
       ],
       "gate": false,
       "note": null,
-      "status": "todo",
-      "startedAt": null,
-      "doneAt": null
+      "status": "done",
+      "startedAt": "2026-12-29",
+      "doneAt": "2026-12-29"
     },
     {
       "id": "A10",
@@ -1794,6 +1794,20 @@
       "from": "doing",
       "to": "done",
       "note": "payroll 4/4, hr + numbering passed; billing/opd/ot/ipd re-run open (q105)"
+    },
+    {
+      "at": "2026-12-29T16:43:09.324Z",
+      "id": "W22",
+      "from": "todo",
+      "to": "doing",
+      "note": "started"
+    },
+    {
+      "at": "2026-12-29T17:29:30.683Z",
+      "id": "W22",
+      "from": "doing",
+      "to": "done",
+      "note": "screens done: lint, typecheck, vitest 345/345 (15 payroll), build OK; e2e/payroll.spec.ts written, not run (credentials not set): question 106"
     }
   ]
 }
